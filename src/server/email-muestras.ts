@@ -2,6 +2,7 @@ import "server-only";
 
 import { env } from "~/env";
 import { plantillaEmail } from "./email-plantilla";
+import type { CorreoInstagram, SeccionInstagram } from "./instagram";
 
 /**
  * Muestras de cada plantilla, con datos de ejemplo, para el botón de prueba de
@@ -28,7 +29,20 @@ const APP = env.NEXT_PUBLIC_APP_URL;
 const GRUPO = "Egresados 2027 — Colegio San Martín";
 const ALUMNO = "Lucía Bustos";
 
-export function muestraEmail(tipo: TipoMuestra): {
+/** Qué muestras pueden llevar la sección de Instagram, y con qué ajuste. */
+export const INSTAGRAM_DE_MUESTRA: Partial<Record<TipoMuestra, CorreoInstagram>> = {
+  CONFIRMACION_PADRE: "pagoRecibido",
+  PLAN_TERMINADO: "planTerminado",
+};
+
+/**
+ * `instagram` es la sección de verdad, con los posts guardados: lo que se
+ * quiere ver en una muestra es justamente cómo sale eso.
+ */
+export function muestraEmail(
+  tipo: TipoMuestra,
+  extra: { instagram?: SeccionInstagram | null } = {},
+): {
   asunto: string;
   texto: string;
   html: string;
@@ -86,6 +100,7 @@ export function muestraEmail(tipo: TipoMuestra): {
             pie: "Saldo pendiente del plan: $ 225.000",
           },
           boton: { texto: "Ver el estado", url: `${APP}` },
+          instagram: extra.instagram,
         }),
       };
 
@@ -107,6 +122,7 @@ export function muestraEmail(tipo: TipoMuestra): {
           },
           boton: { texto: "Ver el detalle", url: `${APP}` },
           nota: "Guardá este mail: es la constancia de que no queda nada pendiente.",
+          instagram: extra.instagram,
         }),
       };
 

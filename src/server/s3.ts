@@ -28,6 +28,11 @@ function s3(): S3Client {
   if (!cliente) {
     cliente = new S3Client({
       region: env.AWS_REGION,
+      // Un S3 de prueba en local. Esos servidores no tienen subdominio por
+      // bucket, así que el bucket va en la ruta.
+      ...(env.AWS_S3_ENDPOINT
+        ? { endpoint: env.AWS_S3_ENDPOINT, forcePathStyle: true }
+        : {}),
       credentials: {
         accessKeyId: env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: env.AWS_SECRET_ACCESS_KEY!,
@@ -128,6 +133,30 @@ export async function urlPrivada(
       : {}),
   });
   return getSignedUrl(s3(), cmd, { expiresIn: opciones?.expiraSeg ?? 900 });
+}
+
+/**
+ * Sube un archivo desde el servidor.
+ *
+ * Lo normal en Halley es que suba el navegador con una URL firmada. Esto es
+ * para lo que el servidor trae de otro lado (las fotos de Instagram), que no
+ * pasa por ningún navegador. Va con caché larga: la key es por foto y una foto
+ * no cambia.
+ */
+export async function subirObjeto(
+  key: string,
+  cuerpo: Uint8Array,
+  contentType: string,
+) {
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: bucket(),
+      Key: conPrefijo(key),
+      Body: cuerpo,
+      ContentType: contentType,
+      CacheControl: "public, max-age=31536000, immutable",
+    }),
+  );
 }
 
 /** Borra objetos. Ignora entradas vacías. */

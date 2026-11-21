@@ -124,12 +124,14 @@ servidor, y la descarga en iPhone abre el menú de guardar en la galería.
 | `/admin/cuentas` | clave del panel | Cuentas de pago |
 | `/admin/notificaciones` | clave del panel | Bandeja de emails, con la cola de los envíos en masa |
 | `/admin/notificaciones/correo` | clave del panel | Dominios y entrega: salud del correo, dominios de Resend, remitentes, ritmo |
+| `/admin/notificaciones/textos` | clave del panel | Textos de los mails y la sección de Instagram |
 | `/admin/ajustes` | clave del panel | WhatsApp, Instagram, contacto, email de avisos, sonido al cobrar, clave de la API para bots |
 | `/api/webhooks/talo` | Talo | Aviso de transferencia |
 | `/api/webhooks/mercadopago` | Mercado Pago | Aviso de pago (firma verificada) |
 | `/api/webhooks/resend` | Resend | Entregas, rebotes y quejas (firma verificada) |
 | `/api/v1/cursos` | clave de la API | Los cursos en los que un bot puede dar de alta |
 | `/api/v1/alumnos` | clave de la API | Alta de un alumno con su invitación, sin duplicar ([docs/api.md](docs/api.md)) |
+| `/api/instagram/[id]` | público | Sirve la foto de un post de Instagram copiada a S3, la que llevan los mails |
 | `/api/oauth/mercadopago` | Mercado Pago | Vuelta de la vinculación |
 | `/api/galeria/[fotoId]` | con permiso | Sirve una foto privada, firmada |
 | `/api/contenido/[id]` | público | Sirve una pieza de la vitrina (o la miniatura de YouTube) |
@@ -302,6 +304,7 @@ Se validan **durante el build** ([`src/env.js`](src/env.js)): si falta
 | `AWS_REGION` · `AWS_S3_BUCKET` | Dónde vive el contenido |
 | `AWS_S3_PREFIX` | **La carpeta de este cliente** dentro del bucket (ej. `halley`) |
 | `CLOUDFRONT_DOMAIN` | CDN delante del bucket para la vitrina |
+| `AWS_S3_ENDPOINT` · `INSTAGRAM_API_URL` | Sólo para probar en local contra servidores falsos. En producción, sin definir |
 | `AUTH_PADRES` | `enlace` (default, correcto) o `directo` (sólo demo) |
 | `DEMO_ABIERTA` | `si` abre las herramientas de demo **en producción** |
 
@@ -412,6 +415,25 @@ El bot de WhatsApp da de alta alumnos con dos pedidos: la lista de cursos y el
 alta, que es lo mismo que el botón Agregar alumno, invitación incluida. La
 clave se genera en **Ajustes > Conexión para bots**. El contrato completo, con
 las respuestas y qué hacer con cada una, está en [docs/api.md](docs/api.md).
+
+## Instagram en los mails
+
+El mail de plan terminado (y los que se elijan: pago acreditado, pedido de
+valoración) termina con una sección para seguir a Halley en Instagram: los
+últimos posts de la cuenta y un botón. Se maneja en **Bandeja > Textos de los
+mails**, abajo de todo.
+
+- **Sin conectar** sale igual, sólo con el botón. El link es el de Instagram en
+  Ajustes.
+- **Para que salgan los posts** hace falta una app de Meta (tipo Empresa, con
+  Instagram) y la cuenta de Halley profesional. En la app, en la configuración
+  de la API con inicio de sesión de Instagram, **Generar token** da un token de
+  60 días que se pega en el panel. Desde ahí se renueva solo cada semana,
+  mientras salgan mails o se actualice desde el panel.
+- **Las fotos se copian a S3** (`instagram/<id>.jpg`) porque las de Instagram
+  vencen en horas. No se borran nunca: las usan los mails que ya salieron.
+- Los posts se actualizan solos cuando lo guardado tiene más de 12 horas, por
+  detrás y sin demorar el mail. Desde el panel se ocultan los que no van.
 
 ---
 

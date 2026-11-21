@@ -14,6 +14,7 @@ import {
   Etiqueta,
 } from "~/app/_components/ui";
 import { api, type RouterOutputs } from "~/trpc/react";
+import { InstagramMails } from "./instagram-mails";
 
 /**
  * Los textos de los mails, editables sin deploy.
@@ -96,6 +97,8 @@ export function TextosMails() {
           </div>
         </>
       )}
+
+      <InstagramMails />
     </>
   );
 }

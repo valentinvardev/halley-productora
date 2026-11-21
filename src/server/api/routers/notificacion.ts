@@ -11,7 +11,8 @@ import { guardarCorreo, leerCorreo } from "~/server/correo-ajustes";
 import { adminProcedure, createTRPCRouter } from "~/server/api/trpc";
 import { enviarEmail } from "~/server/email";
 import { emailHabilitado } from "~/server/email";
-import { muestraEmail } from "~/server/email-muestras";
+import { INSTAGRAM_DE_MUESTRA, muestraEmail } from "~/server/email-muestras";
+import { seccionInstagram } from "~/server/instagram";
 import { cancelarProgramadas } from "~/server/notificaciones";
 import { finDeLaCola } from "~/server/ritmo";
 import { TIPOS_MUESTRA } from "~/server/email-muestras";
@@ -200,7 +201,11 @@ export const notificacionRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ input }) => {
-      const muestra = muestraEmail(input.tipo as (typeof TIPOS_MUESTRA)[number]["valor"]);
+      const tipo = input.tipo as (typeof TIPOS_MUESTRA)[number]["valor"];
+      const correo = INSTAGRAM_DE_MUESTRA[tipo];
+      const muestra = muestraEmail(tipo, {
+        instagram: correo ? await seccionInstagram(correo) : null,
+      });
       const r = await enviarEmail({
         para: input.email,
         asunto: muestra.asunto,

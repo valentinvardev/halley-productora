@@ -8,6 +8,7 @@ import { db } from "./db";
 import { clienteResend, emailHabilitado, enviarEmail } from "./email";
 import { plantillaEmail } from "./email-plantilla";
 import { motivoParaNoMandar, remitentePara } from "./entrega";
+import { seccionInstagram, textoInstagram } from "./instagram";
 import { turnoMasivo } from "./ritmo";
 import { render, textosDe } from "./plantillas";
 
@@ -195,6 +196,7 @@ export async function notificarValoracion({
   link: string;
 }) {
   const t = await textosDe("valoracion");
+  const ig = await seccionInstagram("valoracion");
   const con = (texto: string) =>
     render(texto, { alumno: alumno.nombre, grupo: grupo.nombre });
   return entregar(
@@ -209,6 +211,7 @@ export async function notificarValoracion({
         "",
         `Dejá tu valoración acá: ${link}`,
         ...(t.nota ? ["", con(t.nota)] : []),
+        ...textoInstagram(ig),
         ...firma,
       ].join("\n"),
       alumnoId: alumno.id,
@@ -221,6 +224,7 @@ export async function notificarValoracion({
       parrafos: [con(t.parrafo)],
       boton: { texto: "Dejar mi valoración", url: link },
       nota: t.nota ? con(t.nota) : undefined,
+      instagram: ig,
     }),
   );
 }
@@ -343,6 +347,7 @@ export async function notificarPagoRecibido(
   opciones: { avisarAdmin?: boolean } = {},
 ) {
   const t = await textosDe("pagoRecibido");
+  const ig = await seccionInstagram("pagoRecibido");
   const frase = fraseCuotas(pago.cuotas);
   const vars = {
     alumno: alumno.nombre,
@@ -368,6 +373,7 @@ export async function notificarPagoRecibido(
             ? `Saldo pendiente del plan: ${pesos(pago.deuda)}.`
             : "Con esto quedás al día con todo el plan.",
           ...(t.nota ? ["", con(t.nota)] : []),
+          ...textoInstagram(ig),
           ...firma,
         ].join("\n"),
         alumnoId: alumno.id,
@@ -387,6 +393,7 @@ export async function notificarPagoRecibido(
               : "Con esto quedás al día con todo el plan.",
         },
         boton: { texto: "Ver el estado", url: linkAlumno(alumno.token) },
+        instagram: ig,
       }),
     );
   }
@@ -450,6 +457,7 @@ export async function notificarPlanTerminado(
   plan: { cuotas: number; pagado: number; ultimoPago: number },
 ) {
   const t = await textosDe("planTerminado");
+  const ig = await seccionInstagram("planTerminado");
   const vars = {
     alumno: alumno.nombre,
     grupo: grupo.nombre,
@@ -474,6 +482,7 @@ export async function notificarPlanTerminado(
           "",
           `Podés ver el detalle acá: ${linkAlumno(alumno.token)}`,
           ...(t.nota ? ["", con(t.nota)] : []),
+          ...textoInstagram(ig),
           ...firma,
         ].join("\n"),
         alumnoId: alumno.id,
@@ -491,6 +500,7 @@ export async function notificarPlanTerminado(
         },
         boton: { texto: "Ver el detalle", url: linkAlumno(alumno.token) },
         nota: con(t.nota) || undefined,
+        instagram: ig,
       }),
     );
   }

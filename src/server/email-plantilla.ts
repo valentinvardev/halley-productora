@@ -1,4 +1,5 @@
 import { env } from "~/env";
+import type { SeccionInstagram } from "./instagram";
 
 /**
  * La plantilla de los emails de Halley.
@@ -49,6 +50,8 @@ export function plantillaEmail(opts: {
   destacado?: Destacado;
   boton?: { texto: string; url: string };
   nota?: string;
+  /** La sección para seguir a Halley, antes del pie. Ver `instagram.ts`. */
+  instagram?: SeccionInstagram | null;
 }): string {
   const cabecera = `${env.NEXT_PUBLIC_APP_URL}/marca/email-cabecera.png`;
 
@@ -98,6 +101,10 @@ export function plantillaEmail(opts: {
     ? `<p style="margin:20px 0 0;padding-top:18px;border-top:1px solid #e3dfd4;font-family:${SANS};font-size:12.5px;line-height:1.55;color:${GRIS};">${esc(
         opts.nota,
       )}</p>`
+    : "";
+
+  const instagramHtml = opts.instagram
+    ? seccionInstagramHtml(opts.instagram)
     : "";
 
   const saludoHtml = opts.saludo
@@ -158,7 +165,7 @@ export function plantillaEmail(opts: {
           ${botonHtml}
           ${notaHtml}
         </td></tr>
-
+${instagramHtml}
         <!-- footer -->
         <tr><td style="padding:20px 36px 26px;border-top:1px solid ${TINTA};background:${PAPEL};">
           <!-- Acá decía "respondé este correo y te contestamos". Se fue porque
@@ -176,4 +183,56 @@ export function plantillaEmail(opts: {
   </table>
 </body>
 </html>`;
+}
+
+/** Ancho de cada foto: tres por fila en los 528 px del cuerpo, con 8 entre medio. */
+const LADO = 170;
+
+/**
+ * La sección de Instagram: rótulo, una línea, las fotos y el botón para seguir.
+ *
+ * Las fotos van recortadas en cuadrado con un div de alto fijo y `overflow`
+ * oculto, no con `object-fit`: Gmail no lo entiende y estiraría una foto
+ * vertical. Donde tampoco anda el recorte (Outlook de escritorio) la foto sale
+ * entera, más alta, pero sin deformarse.
+ *
+ * Sin posts (Instagram sin conectar, o todos ocultos) quedan el rótulo, la
+ * línea y el botón, que es lo que importa: que la sigan.
+ */
+function seccionInstagramHtml(s: SeccionInstagram) {
+  const filas: string[] = [];
+  for (let i = 0; i < s.posts.length; i += 3) {
+    const celdas = s.posts
+      .slice(i, i + 3)
+      .map(
+        (p, j) => `<td width="${LADO}" valign="top" style="padding:0 ${j < 2 ? 8 : 0}px 8px 0;">
+            <a href="${esc(p.enlace)}" target="_blank" style="text-decoration:none;">
+              <div style="width:${LADO}px;height:${LADO}px;overflow:hidden;background:${PAPEL};">
+                <img src="${esc(p.imagen)}" width="${LADO}" alt="Post de Halley en Instagram" style="display:block;width:${LADO}px;height:auto;border:0;">
+              </div>
+            </a>
+          </td>`,
+      )
+      .join("");
+    filas.push(`<tr>${celdas}</tr>`);
+  }
+
+  const grilla = filas.length
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 8px;">${filas.join("")}</table>`
+    : "";
+  const usuario = s.usuario ? `@${esc(s.usuario)}` : "Halley";
+
+  return `
+        <!-- instagram -->
+        <tr><td style="padding:26px 36px 28px;border-top:1px solid #e3dfd4;">
+          <div style="font-family:${SANS};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${GRIS};">Seguinos en Instagram</div>
+          <p style="margin:8px 0 16px;font-family:${SANS};font-size:14px;line-height:1.55;color:${TINTA};">Mirá lo último que hicimos y seguinos para no perderte lo que viene.</p>
+          ${grilla}
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+            <tr><td style="border:1px solid ${TINTA};">
+              <a href="${esc(s.perfil)}" target="_blank" style="display:inline-block;padding:12px 22px;font-family:${SANS};font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${TINTA};text-decoration:none;">Seguir a ${usuario}</a>
+            </td></tr>
+          </table>
+        </td></tr>
+`;
 }

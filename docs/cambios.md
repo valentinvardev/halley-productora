@@ -3080,3 +3080,74 @@ por hora y el bloque de Ajustes en escritorio y en celular.
 pasársela a Fran por un canal privado, junto con `docs/api.md`.
 
 **Rollback:** fila AM de la tabla.
+
+## Quinta tanda: que las familias sigan a Halley en Instagram
+
+Valentin pidió una sección de Instagram en los mails de agradecimiento, para
+que las familias sigan la cuenta, con posts que el admin pueda manejar o, mejor,
+que lleguen solos.
+
+### AN. Instagram en los mails
+
+**Qué hay.** El mail de plan terminado ("Terminaste de pagar", el único que da
+las gracias) termina con una sección nueva antes del pie: el rótulo "Seguinos en
+Instagram", una línea, los últimos tres posts de la cuenta en cuadrado, cada uno
+con link a su post, y un botón "Seguir a @halley.audiovisual". El texto plano
+del mail suma una línea con el link.
+
+Se maneja en Bandeja > Textos de los mails, en un bloque nuevo abajo de todo:
+
+- En qué mails sale: plan terminado (de fábrica), pago acreditado y pedido de
+  valoración.
+- Cuántos posts: tres en una fila o seis en dos.
+- La cuenta: conectar con el token, actualizar, desconectar.
+- Los posts: los últimos doce, con cuáles salen en el mail y un botón para
+  ocultar cada uno.
+
+**Los posts llegan solos.** Con la API de Instagram con inicio de sesión de
+Instagram, que no pide página de Facebook. La conexión es un token de 60 días
+que se genera en el panel de Meta y se pega en el de Halley; desde ahí se
+renueva solo cada semana. No hay un flujo de OAuth propio: para una sola cuenta,
+la de Halley, el botón Generar token de Meta alcanza, y es una ruta pública
+menos.
+
+**Las fotos se copian.** Las URLs de las fotos que da Instagram están firmadas
+y vencen en horas, y un mail se abre días después. Cada foto se baja una vez y
+queda en S3 con una dirección propia y fija, `/api/instagram/<id>`, que es lo
+que llevan los mails. No se borran: un mail de hace meses sigue mostrando sus
+fotos aunque esos posts ya no estén entre los últimos. Un video entra con su
+miniatura; uno sin miniatura (Instagram la saca si tiene música con derechos)
+se saltea.
+
+**No demora ni frena un mail.** El de plan terminado sale del webhook de pagos.
+La sección se arma con lo que ya está guardado; si tiene más de doce horas, se
+pide una actualización por detrás, sin esperarla. Si Instagram falla o el token
+venció, el mail sale con los posts de antes y el panel muestra el error. Sin
+conectar, la sección sale igual con el botón, que es lo que más importa.
+
+**En el mail.** Las fotos se recortan en cuadrado con un div de alto fijo y
+`overflow` oculto, no con `object-fit`, que Gmail no entiende y estiraría una
+foto vertical. Donde tampoco anda el recorte (Outlook de escritorio) la foto
+sale entera, más alta, sin deformarse.
+
+**Cómo está hecho.** Todo en `src/server/instagram.ts`: el token, los posts y
+las preferencias van en la tabla de ajustes, sin cambios en la base. La foto la
+sirve `src/app/api/instagram/[id]/route.ts`, que sólo acepta ids de dígitos y
+no consulta la base. La sección del mail es `seccionInstagramHtml` en
+`email-plantilla.ts`. S3 suma `subirObjeto`, para lo que sube el servidor y no
+el navegador. Dos variables nuevas, `AWS_S3_ENDPOINT` e `INSTAGRAM_API_URL`,
+sirven sólo para probar contra servidores falsos; en producción van vacías.
+
+**Verificado** contra un build de producción local con la base de pruebas, y
+falsos de Resend, de la API de Instagram y de S3, en 46 comprobaciones: la
+sección sin conectar, un token malo, la conexión, las fotos copiadas con caché
+larga, la ruta de las fotos contra ids raros, el orden y los links en el mail,
+ocultar, elegir mails y cantidad, la renovación del token a la semana, Instagram
+caído, la actualización por detrás, la muestra desde la bandeja, el panel en
+escritorio y en celular, y desconectar.
+
+**Hay que hacer una cosa.** Para que salgan los posts: crear la app en Meta,
+generar el token y pegarlo en el bloque nuevo. Sin eso la sección sale igual,
+con el botón.
+
+**Rollback:** fila AN de la tabla.
