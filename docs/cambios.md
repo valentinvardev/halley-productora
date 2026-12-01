@@ -3245,3 +3245,40 @@ abre con la búsqueda puesta, el modal con su razón y qué hacer, desbloquear
 desde el modal y el link desde la ficha del alumno, en escritorio y celular.
 
 **Rollback:** fila AO de la tabla.
+
+### AP. Instagram en los mails: fotos de la vitrina y el usuario correcto
+
+**Qué pidió Valentin.** Que el link sea el de la cuenta de verdad,
+halley_audiovisual (el de fábrica decía halley.audiovisual, con punto, y
+llevaba a otra cuenta), y que las fotos se reusen de las que ya hay.
+
+**Qué cambió.**
+
+- El link de fábrica de Instagram pasa a instagram.com/halley_audiovisual, en
+  Ajustes y en la web. Si en Ajustes hay uno guardado, manda ése.
+- En el bloque de Textos de los mails, el cuadro para sumar foto ofrece
+  **De la vitrina** además de **Subir una**. El selector abre en Egresados y
+  tiene las otras categorías; las que ya están en el mail se ven marcadas.
+- Mientras nadie elija, la sección lleva las tres primeras fotos de Egresados
+  de la vitrina, así sale con fotos desde el primer día. Quitar o sumar una
+  deja elegidas las que quedan, y desde ahí manda lo que eligió el admin.
+
+**De la vitrina y no de las galerías.** Las galerías son el material de cada
+familia, con fotos de chicos, entregado a ellas solas: no pueden ir en un mail
+a todas. La vitrina es lo que ya está publicado en la web.
+
+**Formatos.** De la vitrina entran JPG, PNG y WebP, en su versión chica
+(`/api/contenido/<id>?m=1`). WebP lo muestran Gmail, Hotmail en la web y
+Apple Mail, que son casi todas las familias; AVIF no, y queda afuera, igual
+que los videos.
+
+**Verificado** en la misma corrida que AO, en 14 comprobaciones: el link de
+fábrica, las tres de Egresados por defecto, la vitrina sin AVIF ni videos ni
+la portada, el mail con las fotos chicas y el botón a @halley_audiovisual,
+quitar una de fábrica, elegir de otra categoría, el tope de tres, una foto
+que ya no está, y en el navegador el aviso de las de fábrica y el selector.
+
+**Hay que hacer una cosa.** Si en Ajustes hay guardado el link viejo, con
+punto, cambiarlo a https://instagram.com/halley_audiovisual.
+
+**Rollback:** fila AP de la tabla.

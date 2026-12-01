@@ -423,11 +423,14 @@ valoración) termina con una sección para seguir a Halley en Instagram: hasta
 tres fotos y un botón al perfil. Se maneja en **Bandeja > Textos de los mails**,
 abajo de todo.
 
-- Las fotos las sube el admin (JPG o PNG, hasta 3 MB) y van a S3 por el mismo
-  camino que el sonido propio. Quitar una la saca de los mails nuevos; el
-  archivo queda, porque lo usan los mails que ya salieron.
-- El botón lleva al link de Instagram de Ajustes. Sin fotos, la sección sale
-  igual con el botón.
+- Las fotos se eligen de la vitrina de la web (Contenidos) o se suben (JPG o
+  PNG, hasta 3 MB). Mientras nadie elija, salen las tres primeras de
+  Egresados de la vitrina. Nunca salen de las galerías de las familias.
+- Quitar una foto la saca de los mails nuevos; el archivo queda, porque lo
+  usan los mails que ya salieron.
+- El botón lleva al link de Instagram de Ajustes (de fábrica,
+  instagram.com/halley_audiovisual). Sin fotos, la sección sale igual con el
+  botón.
 
 ---
 

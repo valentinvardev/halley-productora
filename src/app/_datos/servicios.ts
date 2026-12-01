@@ -8,7 +8,7 @@
  */
 
 export const WHATSAPP = "5493513000000";
-export const INSTAGRAM = "https://instagram.com/halley.audiovisual";
+export const INSTAGRAM = "https://instagram.com/halley_audiovisual";
 export const MAIL = "hola@halleyaudiovisual.com";
 
 export function linkWhatsApp(mensaje: string) {

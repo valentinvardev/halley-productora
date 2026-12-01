@@ -7,7 +7,9 @@ import {
   ErrorFoto,
   TIPOS_FOTO,
   agregarFoto,
+  elegirDeLaVitrina,
   estadoInstagram,
+  fotosDeLaVitrina,
   guardarCorreos,
   quitarFoto,
   urlParaSubirFoto,
@@ -44,8 +46,15 @@ export const instagramRouter = createTRPCRouter({
     .input(z.object({ id }))
     .mutation(({ input }) => conMensaje(() => agregarFoto(input.id))),
 
+  /** Las fotos de la vitrina que se pueden elegir. */
+  vitrina: adminProcedure.query(() => fotosDeLaVitrina()),
+
+  elegir: adminProcedure
+    .input(z.object({ id: z.string().min(1).max(64) }))
+    .mutation(({ input }) => conMensaje(() => elegirDeLaVitrina(input.id))),
+
   quitar: adminProcedure
-    .input(z.object({ id }))
+    .input(z.object({ id: z.string().min(1).max(64) }))
     .mutation(async ({ input }) => {
       await quitarFoto(input.id);
       return { ok: true };

@@ -19,7 +19,7 @@ export const AJUSTES = {
   instagram: {
     etiqueta: "Instagram",
     ayuda: "La URL completa del perfil.",
-    porDefecto: "https://instagram.com/halley.audiovisual",
+    porDefecto: "https://instagram.com/halley_audiovisual",
   },
   mail: {
     etiqueta: "Email de contacto",

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { IconoMas, IconoPapelera } from "~/app/_components/iconos";
+import { CATEGORIAS } from "~/app/_datos/categorias";
+import { IconoImagen, IconoMas, IconoPapelera } from "~/app/_components/iconos";
+import { Modal } from "~/app/_components/modal";
 import { BotonTexto, Etiqueta } from "~/app/_components/ui";
 import { api } from "~/trpc/react";
 
@@ -32,6 +34,14 @@ export function InstagramMails() {
   const firmar = api.instagram.urlDeSubida.useMutation();
   const agregar = api.instagram.agregar.useMutation();
   const quitar = api.instagram.quitar.useMutation({ onSuccess: refrescar });
+  const [eligiendo, setEligiendo] = useState(false);
+  const elegir = api.instagram.elegir.useMutation({
+    onSuccess: async () => {
+      setEligiendo(false);
+      await refrescar();
+    },
+    onError: (e) => setError(e.message),
+  });
 
   async function subir(archivo: File) {
     setError(null);
@@ -115,9 +125,16 @@ export function InstagramMails() {
       <div className="mt-8 border-t border-gray-20 pt-6">
         <Etiqueta>Las fotos</Etiqueta>
         <p className="nota mt-1.5 max-w-[66ch]">
-          Hasta {e.maxFotos}, en una fila. Se ven en cuadrado: si no lo son, se
-          recortan desde arriba. Sin fotos, la sección sale igual con el botón.
+          Hasta {e.maxFotos}, en una fila. Se eligen de la vitrina de la web o
+          se suben. Se ven en cuadrado: si no lo son, se recortan desde arriba.
+          Sin fotos, la sección sale igual con el botón.
         </p>
+        {e.deFabrica && e.fotos.length > 0 && (
+          <p className="nota mt-1.5 max-w-[66ch] text-ink">
+            Como todavía no elegiste, salen las tres primeras de Egresados de la
+            vitrina. Quitá o sumá una y desde ahí manda lo que elijas.
+          </p>
+        )}
 
         <div className="mt-4 grid max-w-[560px] grid-cols-3 gap-3">
           {e.fotos.map((f, i) => (
@@ -141,17 +158,28 @@ export function InstagramMails() {
             </div>
           ))}
           {!lleno && (
-            <button
-              type="button"
-              disabled={subiendo || !e.s3}
-              onClick={() => archivoRef.current?.click()}
-              className="flex aspect-square flex-col items-center justify-center gap-2 border border-dashed border-gray-45 text-gray-45 hover:border-ink hover:text-ink disabled:opacity-50"
-            >
-              <IconoMas />
-              <span className="font-rotulo text-[11px] tracking-[0.06em] uppercase">
-                {subiendo ? "Subiendo…" : "Subir foto"}
-              </span>
-            </button>
+            <div className="flex aspect-square flex-col items-stretch justify-center gap-2 border border-dashed border-gray-45 p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setEligiendo(true);
+                }}
+                className="flex items-center justify-center gap-1.5 border border-ink px-2 py-2 font-rotulo text-[10.5px] tracking-[0.06em] uppercase hover:bg-ink hover:text-paper"
+              >
+                <IconoImagen />
+                De la vitrina
+              </button>
+              <button
+                type="button"
+                disabled={subiendo || !e.s3}
+                onClick={() => archivoRef.current?.click()}
+                className="flex items-center justify-center gap-1.5 px-2 py-1.5 font-rotulo text-[10.5px] tracking-[0.06em] text-gray-45 uppercase hover:text-ink disabled:opacity-50"
+              >
+                <IconoMas />
+                {subiendo ? "Subiendo…" : "Subir una"}
+              </button>
+            </div>
           )}
         </div>
         <input
@@ -176,6 +204,14 @@ export function InstagramMails() {
         )}
         {error && <p className="nota mt-2 text-[12px] text-marca">{error}</p>}
       </div>
+
+      <ElegirDeLaVitrina
+        abierto={eligiendo}
+        yaElegidas={e.fotos.map((f) => f.id)}
+        ocupado={elegir.isPending}
+        alElegir={(id) => elegir.mutate({ id })}
+        alCerrar={() => setEligiendo(false)}
+      />
 
       {/* El botón */}
       <div className="mt-8 border-t border-gray-20 pt-6">
@@ -215,5 +251,103 @@ export function InstagramMails() {
         Bandeja.
       </p>
     </section>
+  );
+}
+
+/**
+ * Elegir una foto de la vitrina de la web.
+ *
+ * Por categoría, porque la vitrina entera son decenas de fotos y el mail es de
+ * egresados: se abre en Egresados. Las que ya están en la sección se ven
+ * marcadas y no se pueden volver a elegir.
+ */
+function ElegirDeLaVitrina({
+  abierto,
+  yaElegidas,
+  ocupado,
+  alElegir,
+  alCerrar,
+}: {
+  abierto: boolean;
+  yaElegidas: string[];
+  ocupado: boolean;
+  alElegir: (id: string) => void;
+  alCerrar: () => void;
+}) {
+  const vitrina = api.instagram.vitrina.useQuery(undefined, {
+    enabled: abierto,
+  });
+  const [categoria, setCategoria] = useState<string>("egresados");
+  const fotos = (vitrina.data ?? []).filter((f) => f.categoria === categoria);
+
+  return (
+    <Modal
+      abierto={abierto}
+      alCerrar={alCerrar}
+      eyebrow="Instagram en los mails"
+      titulo="Elegir de la vitrina"
+      ancho="w-[min(860px,calc(100vw-2rem))]"
+    >
+      <div className="mb-4 flex flex-wrap gap-2">
+        {CATEGORIAS.map((c) => {
+          const cuantas = (vitrina.data ?? []).filter(
+            (f) => f.categoria === c.slug,
+          ).length;
+          return (
+            <button
+              key={c.slug}
+              type="button"
+              onClick={() => setCategoria(c.slug)}
+              className={`border px-3 py-1.5 font-rotulo text-[11px] tracking-[0.06em] uppercase ${
+                categoria === c.slug
+                  ? "border-ink bg-ink text-paper"
+                  : "border-gray-20 text-gray-45 hover:border-ink hover:text-ink"
+              }`}
+            >
+              {c.nombre} {vitrina.data ? `(${cuantas})` : ""}
+            </button>
+          );
+        })}
+      </div>
+
+      {vitrina.isPending ? (
+        <p className="nota">Cargando la vitrina…</p>
+      ) : vitrina.isError ? (
+        <p className="nota text-marca">{vitrina.error.message}</p>
+      ) : fotos.length === 0 ? (
+        <p className="nota">No hay fotos en esta categoría.</p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {fotos.map((f) => {
+            const elegida = yaElegidas.includes(f.id);
+            return (
+              <button
+                key={f.id}
+                type="button"
+                disabled={elegida || ocupado}
+                onClick={() => alElegir(f.id)}
+                className={`relative aspect-square overflow-hidden border ${
+                  elegida ? "border-ink" : "border-transparent hover:border-ink"
+                } bg-paper-dim disabled:cursor-default`}
+                title={elegida ? "Ya está en la sección" : "Sumar al mail"}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={f.imagen}
+                  alt=""
+                  loading="lazy"
+                  className={`h-full w-full object-cover object-top ${elegida ? "opacity-40" : ""}`}
+                />
+                {elegida && (
+                  <span className="absolute top-1.5 left-1.5 bg-ink px-1.5 py-0.5 font-rotulo text-[9.5px] tracking-[0.08em] text-paper uppercase">
+                    En el mail
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </Modal>
   );
 }
