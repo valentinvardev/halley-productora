@@ -325,7 +325,7 @@ export async function altaDesdeApi(input: {
       status: 201,
       cuerpo: {
         estado: "creado",
-        mensaje: `${nombre} quedó dado de alta en ${etiquetaDe(curso.colegio, curso.curso)}.`,
+        mensaje: `Se dio de alta a ${nombre} en ${etiquetaDe(curso.colegio, curso.curso)}.`,
         alumno: { id: alta.alumno.id, nombre: alta.alumno.nombre },
         curso,
         invitacion: await estadoInvitacion(alta.alumno.id),
@@ -383,7 +383,7 @@ async function yaEstaba(
     status: 200,
     cuerpo: {
       estado: "ya_estaba",
-      mensaje: `${alumno.nombre} ya estaba cargado en el curso.`,
+      mensaje: `${alumno.nombre} ya estaba en el curso.`,
       alumno: { id: alumno.id, nombre: alumno.nombre },
       curso,
       responsables,

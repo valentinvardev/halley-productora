@@ -3282,3 +3282,21 @@ que ya no está, y en el navegador el aviso de las de fábrica y el selector.
 punto, cambiarlo a https://instagram.com/halley_audiovisual.
 
 **Rollback:** fila AP de la tabla.
+
+### AM, ajustado. La guía de la API dice la forma exacta de cada respuesta
+
+**De dónde salió.** El equipo de Hariaz leyó la guía y no pudo programar dos
+cosas: en la tabla del 200, "invitacion" aparecía con dos valores separados
+por coma y no decía cómo se llamaba el segundo campo; y no estaba escrita la
+forma de `candidatos`, `sugerencia` y `campos`.
+
+**Qué cambió.** `docs/api.md` trae las cuatro salidas del 200 completas,
+sacadas de respuestas reales: `invitacion` es un objeto con `estado` y,
+cuando el estado es `no_corresponde`, `motivo`. Suma la regla en una línea
+(se confirma si `estado` es `enviada` o `motivo` es `ya_tenia_este_email`;
+si no, se manda el link), una tabla con la forma de los tres campos extra de
+los errores y un ejemplo real de cada uno. Los dos mensajes que suponían el
+género del alumno ("quedó dado de alta", "ya estaba cargado") pasan a neutro.
+Ningún campo cambió de nombre ni de forma.
+
+**Rollback:** fila "AM, ajustado" de la tabla.

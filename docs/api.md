@@ -113,53 +113,112 @@ castellano y listo para leer.
 ```json
 {
   "estado": "creado",
-  "mensaje": "Martina López quedó dado de alta en Monserrat 2027 · 6TO F.",
-  "alumno": { "id": "a1b2...", "nombre": "Martina López" },
-  "curso": { "id": "cmf3k2...", "colegio": "Monserrat 2027", "curso": "6TO F" },
-  "invitacion": { "estado": "enviada", "destinatario": "familia.lopez@gmail.com" },
-  "linkRegistro": "https://halleyaudiovisual.com/g/monserrat-6to-f?alumno=a1b2...",
-  "moraPerdonada": [1, 2]
+  "mensaje": "Se dio de alta a Martina López en Monserrat 2027 · 6TO F.",
+  "alumno": { "id": "6153146c-5727-47ea-acf5-5db9358c1ecb", "nombre": "Martina López" },
+  "curso": { "id": "cmx45dala001ao6wkr4knvbrx", "colegio": "Monserrat 2027", "curso": "6TO F" },
+  "invitacion": { "estado": "enviada", "destinatario": "flia.lopez@gmail.com" },
+  "linkRegistro": "https://halleyaudiovisual.com/g/monserrat-6to-f?alumno=6153146c-5727-47ea-acf5-5db9358c1ecb",
+  "moraPerdonada": [1]
 }
 ```
 
-- `invitacion.estado` es `enviada`, o `no_salio` con un `motivo` (por ejemplo,
-  esa familia marcó un correo de Halley como spam). El alta quedó hecha igual.
+- `alumno.id` y `curso.id` son textos opacos: no hay que interpretarlos ni
+  suponer un formato (pueden venir de dos formas distintas).
+- `invitacion.estado` es `enviada`, o `no_salio` con un `motivo` en texto (por
+  ejemplo, esa familia marcó un correo de Halley como spam). El alta quedó
+  hecha igual.
 - `linkRegistro` es el mismo link que trae la invitación. El bot lo puede
   mandar por WhatsApp para que la familia no tenga que buscar el correo.
-- `moraPerdonada`: las cuotas que ya estaban vencidas al momento del alta. No
-  se les cobra recargo, porque venció cuando el alumno todavía no existía en el
-  sistema. Halley lo puede cambiar después desde la ficha del alumno.
+- `moraPerdonada`: los números de las cuotas que ya estaban vencidas al
+  momento del alta. No se les cobra recargo. Halley lo puede cambiar después
+  desde la ficha del alumno.
 
 ### `200`: ya estaba
+
+**No duplica.** Si en el curso ya hay un alumno con el mismo nombre (sin
+importar el orden, las mayúsculas ni los acentos: "LOPEZ MARTINA" es "Martina
+López"), no se crea otro y la respuesta es `200` con `"estado": "ya_estaba"`.
+
+`invitacion` es un objeto. Siempre tiene `estado`; cuando el estado es
+`no_corresponde`, tiene además `motivo`. Hay cuatro salidas posibles:
+
+| `invitacion.estado` | `invitacion.motivo` | Cuándo | Qué hace el bot |
+|---|---|---|---|
+| `enviada` | (no viene) | Estaba cargado sin email y sin nadie registrado (Halley cargó la lista del colegio). El email que trajo el bot queda guardado y sale la invitación | Confirma: "te mandamos el correo" |
+| `no_corresponde` | `ya_tenia_este_email` | Ya tenía este mismo email. Es lo que pasa cuando el bot reintenta | Confirma, igual que con un alta nueva |
+| `no_corresponde` | `ya_tiene_otro_email` | Halley lo cargó con otro email, que no se pisa | Le manda el `linkRegistro` para sumarse |
+| `no_corresponde` | `ya_tiene_responsables` | Alguien de la familia ya se registró | Le manda el `linkRegistro` si `lugaresLibres` > 0; si es 0, deriva a Halley |
+
+En código, la decisión es una sola línea: se confirma si
+`invitacion.estado === "enviada"` o `invitacion.motivo === "ya_tenia_este_email"`;
+si no, se manda el `linkRegistro`.
+
+Las cuatro respuestas reales, completas:
+
+**`enviada`**
 
 ```json
 {
   "estado": "ya_estaba",
-  "mensaje": "Martina López ya estaba cargado en el curso.",
-  "alumno": { "id": "a1b2...", "nombre": "Martina López" },
-  "curso": { "id": "cmf3k2...", "colegio": "Monserrat 2027", "curso": "6TO F" },
+  "mensaje": "Gómez Ana ya estaba en el curso.",
+  "alumno": { "id": "cmx45dalk001go6wkzligyr79", "nombre": "Gómez Ana" },
+  "curso": { "id": "cmx45dala001ao6wkr4knvbrx", "colegio": "Monserrat 2027", "curso": "6TO F" },
   "responsables": 0,
   "lugaresLibres": 3,
-  "invitacion": { "estado": "enviada", "destinatario": "familia.lopez@gmail.com" },
-  "linkRegistro": "https://halleyaudiovisual.com/g/monserrat-6to-f?alumno=a1b2..."
+  "invitacion": { "estado": "enviada", "destinatario": "mama.ana@gmail.com" },
+  "linkRegistro": "https://halleyaudiovisual.com/g/monserrat-6to-f?alumno=cmx45dalk001go6wkzligyr79"
 }
 ```
 
-**No duplica.** Si en el curso ya hay un alumno con el mismo nombre (sin
-importar el orden, las mayúsculas ni los acentos: "LOPEZ MARTINA" es "Martina
-López"), no se crea otro. Qué pasa con la invitación depende de lo que ya
-había:
+**`ya_tenia_este_email`** (trae además `ultima`: cómo salió la invitación de la
+primera vez)
 
-| `invitacion` | Cuándo |
-|---|---|
-| `enviada` | Estaba cargado sin email y sin nadie registrado (Halley cargó la lista del colegio). El email que trajo el bot queda guardado y sale la invitación |
-| `no_corresponde`, motivo `ya_tenia_este_email` | Ya tenía este mismo email. Es lo que pasa cuando el bot reintenta un pedido: se contesta igual y no se manda otro correo |
-| `no_corresponde`, motivo `ya_tiene_otro_email` | Halley lo cargó con otro email. No se pisa, para no desviar los recordatorios a otra casilla |
-| `no_corresponde`, motivo `ya_tiene_responsables` | Alguien de la familia ya se registró |
+```json
+{
+  "estado": "ya_estaba",
+  "mensaje": "Martina López ya estaba en el curso.",
+  "alumno": { "id": "6153146c-5727-47ea-acf5-5db9358c1ecb", "nombre": "Martina López" },
+  "curso": { "id": "cmx45dala001ao6wkr4knvbrx", "colegio": "Monserrat 2027", "curso": "6TO F" },
+  "responsables": 0,
+  "lugaresLibres": 3,
+  "invitacion": {
+    "estado": "no_corresponde",
+    "motivo": "ya_tenia_este_email",
+    "ultima": { "estado": "enviada", "destinatario": "flia.lopez@gmail.com" }
+  },
+  "linkRegistro": "https://halleyaudiovisual.com/g/monserrat-6to-f?alumno=6153146c-5727-47ea-acf5-5db9358c1ecb"
+}
+```
 
-En los dos últimos casos el bot puede mandarle a la familia el `linkRegistro`:
-con él se suma como otro responsable, si quedan `lugaresLibres` (hasta 3 por
-alumno).
+**`ya_tiene_otro_email`**
+
+```json
+{
+  "estado": "ya_estaba",
+  "mensaje": "Pérez Juan Ignacio ya estaba en el curso.",
+  "alumno": { "id": "cmx45dalh001eo6wk0nakmewn", "nombre": "Pérez Juan Ignacio" },
+  "curso": { "id": "cmx45dala001ao6wkr4knvbrx", "colegio": "Monserrat 2027", "curso": "6TO F" },
+  "responsables": 0,
+  "lugaresLibres": 3,
+  "invitacion": { "estado": "no_corresponde", "motivo": "ya_tiene_otro_email" },
+  "linkRegistro": "https://halleyaudiovisual.com/g/monserrat-6to-f?alumno=cmx45dalh001eo6wk0nakmewn"
+}
+```
+
+**`ya_tiene_responsables`**
+
+```json
+{
+  "estado": "ya_estaba",
+  "mensaje": "Luna Delfina ya estaba en el curso.",
+  "alumno": { "id": "cmx45dalo001io6wk4l2zibnw", "nombre": "Luna Delfina" },
+  "curso": { "id": "cmx45dala001ao6wkr4knvbrx", "colegio": "Monserrat 2027", "curso": "6TO F" },
+  "responsables": 1,
+  "lugaresLibres": 2,
+  "invitacion": { "estado": "no_corresponde", "motivo": "ya_tiene_responsables" },
+  "linkRegistro": "https://halleyaudiovisual.com/g/monserrat-6to-f?alumno=cmx45dalo001io6wk4l2zibnw"
+}
+```
 
 ### Reintentar es seguro
 
@@ -200,6 +259,17 @@ Todas las respuestas de error tienen la misma forma:
 | 503 | `curso_sin_cuenta` | El curso no tiene cuenta que cobre. Lo tiene que resolver Halley en el panel |
 | 500 | `error_interno` | Algo falló de este lado. Reintentar con los mismos datos, que no duplica |
 
+### La forma de `candidatos`, `sugerencia` y `campos`
+
+Son los tres campos extra que traen algunos errores. Las respuestas de abajo
+son reales.
+
+| Campo | Viene en | Forma |
+|---|---|---|
+| `candidatos` | `409 posible_repetido` | Lista de objetos `{ "id": texto, "nombre": texto }`, siempre con al menos uno |
+| `sugerencia` | `422 email_dudoso` y `422 email_no_recibe` | Texto con el email completo corregido, o `null` si no hay sugerencia. En `email_dudoso` siempre viene texto |
+| `campos` | `400 datos_invalidos` | Lista de textos con el nombre de cada campo que faltó o vino mal: `cursoId`, `nombre`, `email`, `forzar`, `confirmarEmail`, o `cuerpo` si el cuerpo entero estaba mal |
+
 ### `posible_repetido`
 
 Pasa cuando el nombre se parece a uno que ya está, sin ser igual. Por ejemplo,
@@ -208,38 +278,65 @@ la familia escribió "Juan Pérez" y en el curso está "Pérez Juan Ignacio":
 ```json
 {
   "error": "posible_repetido",
-  "mensaje": "En el curso ya hay un nombre muy parecido. ...",
-  "candidatos": [{ "id": "c3d4...", "nombre": "Pérez Juan Ignacio" }]
+  "mensaje": "En el curso ya hay un nombre muy parecido. Si es la misma persona, mandalo de nuevo con el nombre exacto de la lista; si no lo es, con forzar: true.",
+  "candidatos": [{ "id": "cmx45dalh001eo6wk0nakmewn", "nombre": "Pérez Juan Ignacio" }]
 }
 ```
 
 El bot le pregunta a la familia: "¿Es Pérez Juan Ignacio?"
 
-- **Si es él:** se manda otra vez con el nombre exacto del candidato
-  (`"nombre": "Pérez Juan Ignacio"`), y la respuesta es `200 ya_estaba`.
+- **Si es él:** se manda otra vez con el `nombre` exacto del candidato
+  (`"nombre": "Pérez Juan Ignacio"`, tal cual viene en `candidatos[i].nombre`),
+  y la respuesta es `200 ya_estaba`. El `id` del candidato no hace falta
+  mandarlo: sirve para que el bot no confunda dos candidatos con el mismo
+  nombre.
 - **Si no es él:** se manda otra vez igual que antes, con `"forzar": true`.
+- **Si hay varios candidatos**, se le muestran todos y se sigue igual con el
+  que elija.
 
 Hermanos con el mismo apellido no disparan esto: "Luna Delfina" y "Luna Tamara"
 pasan sin preguntar.
 
-### `email_dudoso`
+### `email_dudoso` y `email_no_recibe`
 
 ```json
 {
   "error": "email_dudoso",
-  "mensaje": "familia@gmial.com parece mal escrito. ¿Quisiste decir familia@gmail.com? ...",
-  "sugerencia": "familia@gmail.com"
+  "mensaje": "familia.rios@gmaim.com parece mal escrito. ¿Quisiste decir familia.rios@gmail.com? Si está bien, mandalo de nuevo con confirmarEmail: true.",
+  "sugerencia": "familia.rios@gmail.com"
 }
 ```
 
-El bot pregunta "¿Quisiste decir familia@gmail.com?":
+El bot pregunta "¿Quisiste decir familia.rios@gmail.com?":
 
 - **Si sí:** se manda con el email corregido.
 - **Si no, el que escribió está bien:** se manda igual, con `"confirmarEmail": true`.
 
+```json
+{
+  "error": "email_no_recibe",
+  "mensaje": "El dominio noexiste-zz.com.ar no recibe correo. Seguramente está mal escrito.",
+  "sugerencia": null
+}
+```
+
+Con `email_no_recibe` no sirve `confirmarEmail`: el dominio no existe y el mail
+no llegaría nunca. Se pide el correo de nuevo, ofreciendo la `sugerencia` si no
+es `null`.
+
 Esto importa más de lo que parece: un correo a una dirección mal escrita rebota,
 y cada rebote le resta reputación al dominio de Halley y empuja el resto de los
 correos a spam.
+
+### `datos_invalidos`
+
+```json
+{
+  "error": "datos_invalidos",
+  "mensaje": "Faltan datos o vinieron mal: email.",
+  "campos": ["email"]
+}
+```
 
 ---
 
