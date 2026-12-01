@@ -2,40 +2,62 @@
 
 import Link from "next/link";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { PLANES_RESEND, frenadoPorHalley } from "~/app/_datos/correo";
+import {
+  PLANES_RESEND,
+  ROTULO_NOTIFICACION,
+  frenadoPorHalley,
+} from "~/app/_datos/correo";
 import { Ayuda } from "~/app/_components/ayuda";
 import {
   IconoAlerta,
   IconoProbeta,
   IconoSobre,
 } from "~/app/_components/iconos";
-import { Boton, Campo, Encabezado, Tag, Vacio } from "~/app/_components/ui";
+import {
+  Boton,
+  BotonTexto,
+  Campo,
+  Encabezado,
+  Tag,
+  Vacio,
+} from "~/app/_components/ui";
 import { fechaHora } from "~/lib/format";
 import { Desplegable } from "~/app/_components/desplegable";
 import { api } from "~/trpc/react";
 import { EsqueletoBandeja } from "./esqueletos";
+import { PorQueNoLlego } from "./por-que-no-llego";
 
-const ROTULO = {
-  INVITACION: "Invitación",
-  ACCESO: "Link de acceso",
-  CONFIRMACION_PADRE: "Confirmación",
-  AVISO_ADMIN: "Aviso a Halley",
-  RECORDATORIO: "Recordatorio",
-  PAGO_PARCIAL: "Pago incompleto",
-  PLAN_TERMINADO: "Plan terminado",
-  PRESUPUESTO: "Presupuesto",
-  VALORACION: "Pedido de valoración",
-} as const;
+const ROTULO = ROTULO_NOTIFICACION;
 
 export function Bandeja() {
+  /** Lo que se escribe en el buscador, y lo que se busca un instante después. */
+  const [buscar, setBuscar] = useState("");
+  const [buscando, setBuscando] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setBuscando(buscar.trim()), 300);
+    return () => clearTimeout(t);
+  }, [buscar]);
+  // Desde la ficha del alumno se llega con ?buscar=<email>. Se lee de la URL
+  // al montar y no con useSearchParams, que obliga a envolver la página en
+  // Suspense para poder armarla.
+  useEffect(() => {
+    const inicial = new URLSearchParams(window.location.search).get("buscar");
+    if (inicial) {
+      setBuscar(inicial);
+      setBuscando(inicial);
+    }
+  }, []);
+
   const { data: notificaciones, isLoading } = api.notificacion.listar.useQuery(
-    { limite: 50 },
+    { limite: 50, buscar: buscando || undefined },
     { refetchInterval: 3000 },
   );
   const { data: modo } = api.notificacion.modoEnvio.useQuery();
   const [abierta, setAbierta] = useState<string | null>(null);
+  /** El mail cuyo "qué pasó" está abierto. */
+  const [revisando, setRevisando] = useState<string | null>(null);
 
   return (
     <>
@@ -71,9 +93,28 @@ export function Bandeja() {
 
       <ProbarPlantillas />
 
+      <div className="mb-4 max-w-[420px]">
+        <Campo
+          label="Buscar"
+          type="search"
+          value={buscar}
+          onChange={(e) => setBuscar(e.target.value)}
+          placeholder="Email de la familia o parte del asunto"
+          hint={
+            buscando
+              ? "Se muestran los últimos 50 que coinciden."
+              : "Para cuando una familia dice que no le llegó: buscá su email y abrí el mail."
+          }
+        />
+      </div>
+
       {isLoading && <EsqueletoBandeja soloLista />}
       {!isLoading && notificaciones?.length === 0 && (
-        <Vacio>Todavía no se disparó ninguna notificación</Vacio>
+        <Vacio>
+          {buscando
+            ? `No hay mails que coincidan con "${buscando}".`
+            : "Todavía no se disparó ninguna notificación"}
+        </Vacio>
       )}
 
       <div className="border border-ink">
@@ -139,6 +180,13 @@ export function Bandeja() {
 
               {abierto && (
                 <div className="border-t border-gray-20 bg-lienzo">
+                  <div className="border-b border-gray-20 px-5 py-2.5">
+                    <BotonTexto onClick={() => setRevisando(n.id)}>
+                      {n.entregadoEl
+                        ? "Ver si llegó y qué hacer si la familia no lo ve"
+                        : "¿Llegó? Ver qué pasó con este mail"}
+                    </BotonTexto>
+                  </div>
                   {n.errorEnvio && (
                     <div className="border-b border-gray-20 px-5 py-3 nota text-marca">
                       {frenadoPorHalley(n.errorEnvio)
@@ -170,6 +218,8 @@ export function Bandeja() {
           );
         })}
       </div>
+
+      <PorQueNoLlego id={revisando} alCerrar={() => setRevisando(null)} />
     </>
   );
 }

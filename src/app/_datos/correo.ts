@@ -48,3 +48,32 @@ export function dominioDelRemitente(remitente: string) {
 export function frenadoPorHalley(error: string) {
   return error.startsWith(FRENADO);
 }
+
+/** Cómo se llama cada tipo de mail en el panel. */
+export const ROTULO_NOTIFICACION = {
+  INVITACION: "Invitación",
+  ACCESO: "Link de acceso",
+  CONFIRMACION_PADRE: "Confirmación",
+  AVISO_ADMIN: "Aviso a Halley",
+  RECORDATORIO: "Recordatorio",
+  PAGO_PARCIAL: "Pago incompleto",
+  PLAN_TERMINADO: "Plan terminado",
+  PRESUPUESTO: "Presupuesto",
+  VALORACION: "Pedido de valoración",
+} as const;
+
+/** El último estado de un mail según Resend, dicho para el panel. */
+export const ESTADO_RESEND: Record<string, string> = {
+  queued: "En cola",
+  scheduled: "Programado",
+  sent: "Enviado, sin confirmación",
+  delivered: "Entregado",
+  delivery_delayed: "Demorado",
+  bounced: "Rebotó",
+  complained: "Marcado como spam",
+  suppressed: "Bloqueado por Resend",
+  canceled: "Cancelado",
+  failed: "Falló",
+  opened: "Abierto",
+  clicked: "Con clic",
+};

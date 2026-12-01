@@ -11,6 +11,7 @@ import { guardarCorreo, leerCorreo } from "~/server/correo-ajustes";
 import { adminProcedure, createTRPCRouter } from "~/server/api/trpc";
 import { enviarEmail } from "~/server/email";
 import { emailHabilitado } from "~/server/email";
+import { diagnosticarNotificacion } from "~/server/diagnostico-mail";
 import { INSTAGRAM_DE_MUESTRA, muestraEmail } from "~/server/email-muestras";
 import { seccionInstagram } from "~/server/instagram";
 import { cancelarProgramadas } from "~/server/notificaciones";
@@ -31,11 +32,28 @@ export const notificacionRouter = createTRPCRouter({
       z.object({
         grupoId: z.string().optional(),
         limite: z.number().int().min(1).max(100).default(30),
+        /**
+         * Parte del email o del asunto. Es para la pregunta de siempre, "a tal
+         * familia no le llegó": sin esto la bandeja muestra los últimos
+         * cincuenta y el de esa familia casi nunca está entre ellos.
+         */
+        buscar: z.string().trim().max(120).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
+      const texto = input.buscar || null;
       const notificaciones = await ctx.db.notificacion.findMany({
-        where: input.grupoId ? { grupoId: input.grupoId } : undefined,
+        where: {
+          ...(input.grupoId ? { grupoId: input.grupoId } : {}),
+          ...(texto
+            ? {
+                OR: [
+                  { destinatario: { contains: texto, mode: "insensitive" } },
+                  { asunto: { contains: texto, mode: "insensitive" } },
+                ],
+              }
+            : {}),
+        },
         orderBy: { creadoEn: "desc" },
         take: input.limite,
         include: { grupo: { select: { nombre: true } } },
@@ -59,6 +77,15 @@ export const notificacionRouter = createTRPCRouter({
         programadaPara: n.programadaPara,
         canceladaEl: n.canceladaEl,
       }));
+    }),
+
+  /** Qué pasó con un mail y por qué, en castellano. Ver `diagnostico-mail.ts`. */
+  diagnostico: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input }) => {
+      const d = await diagnosticarNotificacion(input.id);
+      if (!d) throw new TRPCError({ code: "NOT_FOUND" });
+      return d;
     }),
 
   /** Cuántos correos en masa están en cola en Resend, y hasta cuándo. */

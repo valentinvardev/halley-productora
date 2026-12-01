@@ -3190,3 +3190,58 @@ subir de verdad con el selector de archivos y quitar, en escritorio y celular.
 **Hay que hacer una cosa.** Subir dos o tres fotos en el bloque nuevo.
 
 **Rollback:** fila "AN, ajustado" de la tabla.
+
+## Sexta tanda: entender qué pasa con los mails
+
+### AO. Por qué no le llegó un mail a una familia
+
+**De dónde salió.** La pregunta llega así: "a la mamá de Fulano no le llegó".
+La respuesta estaba repartida y el panel no la juntaba: lo que anotó Halley al
+mandar, lo que cuentan los avisos de entrega (todavía sin conectar) y lo que
+sabe Resend de cada mail. Al medir los últimos 3.000 envíos apareció además que
+22 familias no reciben nada porque tienen la casilla llena o Microsoft las
+rechaza, y nadie se enteraba.
+
+**Qué hay.**
+
+- **Buscador en la Bandeja**, por email o por parte del asunto. Antes se veían
+  los últimos 50 y el mail de esa familia casi nunca estaba.
+- **"¿Llegó? Ver qué pasó con este mail"** en cada mail de la Bandeja. Abre un
+  modal con la respuesta en una frase (llegó, no llegó, todavía no se sabe),
+  la explicación, qué hacer, los datos del envío y lo que contestó el servidor
+  de la familia. Si la dirección está bloqueada, se desbloquea desde ahí.
+- **Desde la ficha del alumno**, en Avisos por email, un link por cada email
+  de la familia que abre la Bandeja con ese email buscado.
+
+**Las razones.** Cada caso dice qué pasó y qué hacer, en palabras de quien
+atiende a la familia: la casilla llena (existe, no se bloquea: que libere
+espacio o pase otro mail), la dirección que no existe, el rechazo temporal de
+Hotmail y Outlook, la lista de bloqueo de Resend, la familia que lo marcó como
+spam, un envío demorado, el dominio que no existe y Halley frenó, el rechazo de
+Resend al mandar, lo programado y lo cancelado. Cuando llegó, dice que llegó al
+servidor de la familia, no necesariamente a su bandeja de entrada, y le
+sugiere buscarlo en Spam y en Promociones. "Volver a mandarlo" sólo aparece
+donde se puede: invitación, recordatorio y pedido de valoración; un
+comprobante no tiene botón y el link para entrar lo pide la familia.
+
+**Funciona sin los avisos de entrega.** Cada vez que se abre, le pregunta a
+Resend el estado de ese mail y el tipo de rebote. Con los avisos conectados la
+bandeja ya lo sabe, y el modal igual consulta lo más fresco.
+
+**Cómo está hecho.** La traducción es una función pura,
+`razonDeEntrega` en `src/server/diagnostico-mail.ts`, sin base ni red; la
+consulta a Resend y a la base está al lado, en `diagnosticarNotificacion`. El
+procedimiento es `notificacion.diagnostico`, y `notificacion.listar` suma
+`buscar`. El modal es `por-que-no-llego.tsx`. Los nombres de los tipos de
+mail y de los estados de Resend pasan a `src/app/_datos/correo.ts`, para que
+la bandeja y el modal digan lo mismo.
+
+**Verificado** contra un build de producción local con la base de pruebas y un
+Resend falso que contesta el estado de cada mail, en 24 comprobaciones: cada
+razón (entregado, casilla llena, inexistente, Microsoft, bloqueo de Resend,
+spam, demorado, bloqueada, comprobante, dominio inexistente, rechazo al
+mandar), un id que no existe, el buscador, y en el navegador la bandeja que
+abre con la búsqueda puesta, el modal con su razón y qué hacer, desbloquear
+desde el modal y el link desde la ficha del alumno, en escritorio y celular.
+
+**Rollback:** fila AO de la tabla.

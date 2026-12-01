@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Ayuda } from "~/app/_components/ayuda";
@@ -493,6 +494,25 @@ export function AccionesAlumno({
               </Boton>
             </Ayuda>
           </div>
+
+          {/* Para "a esta familia no le llega nada": lleva a la bandeja con
+              sus mails ya buscados, y ahí cada uno dice qué pasó. */}
+          {candidatos.length > 0 && (
+            <p className="nota mt-3 text-[11.5px]">
+              ¿No le llegan los mails? Ver los enviados a{" "}
+              {candidatos.map((c, i) => (
+                <span key={c.email}>
+                  {i > 0 && " · "}
+                  <Link
+                    href={`/admin/notificaciones?buscar=${encodeURIComponent(c.email)}`}
+                    className="font-mono underline underline-offset-2"
+                  >
+                    {c.email}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          )}
         </Seccion>
 
         {/* La excepción para la familia que no logra canjear el link. Va acá,
