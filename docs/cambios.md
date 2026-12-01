@@ -321,6 +321,7 @@ git revert --no-commit 82a66e5   # lo mismo, sin commitear, para revisarlo antes
 | AL | `817329a` | Los envíos en masa vuelven a salir de golpe; lo ya programado en Resend sale igual a su hora, así que conviene cancelar los pendientes desde la bandeja antes de revertir |
 | AM | `01354b6` | Se va la API para bots y su bloque en Ajustes; el bot recibe 404 y deja de dar altas. Los alumnos que ya dio de alta quedan, y las claves guardadas en la tabla de ajustes quedan sin uso |
 | AN | `321b834` | Se va la sección de Instagram de los mails y su bloque en Textos de los mails. El token y los posts quedan guardados en la tabla de ajustes sin uso, y las fotos en S3 (`instagram/`); se pueden borrar a mano |
+| AN, ajustado | `6ca2f0c` | Vuelve la conexión con la API de Meta en lugar de las fotos subidas a mano. Las fotos subidas quedan en S3 y en la tabla de ajustes sin uso |
 | A | `acca85c` | Vuelve la portada grande a las páginas de servicio |
 | B | `06102e3` | Las tarjetas vuelven a ser clickeables sólo en el botón |
 | C | `6e2b8f3` | Los avisos vuelven a la variable de entorno |
