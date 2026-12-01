@@ -131,7 +131,7 @@ servidor, y la descarga en iPhone abre el menú de guardar en la galería.
 | `/api/webhooks/resend` | Resend | Entregas, rebotes y quejas (firma verificada) |
 | `/api/v1/cursos` | clave de la API | Los cursos en los que un bot puede dar de alta |
 | `/api/v1/alumnos` | clave de la API | Alta de un alumno con su invitación, sin duplicar ([docs/api.md](docs/api.md)) |
-| `/api/instagram/[id]` | público | Sirve la foto de un post de Instagram copiada a S3, la que llevan los mails |
+| `/api/instagram/[id]` | público | Sirve una foto de la sección de Instagram de los mails |
 | `/api/oauth/mercadopago` | Mercado Pago | Vuelta de la vinculación |
 | `/api/galeria/[fotoId]` | con permiso | Sirve una foto privada, firmada |
 | `/api/contenido/[id]` | público | Sirve una pieza de la vitrina (o la miniatura de YouTube) |
@@ -304,7 +304,7 @@ Se validan **durante el build** ([`src/env.js`](src/env.js)): si falta
 | `AWS_REGION` · `AWS_S3_BUCKET` | Dónde vive el contenido |
 | `AWS_S3_PREFIX` | **La carpeta de este cliente** dentro del bucket (ej. `halley`) |
 | `CLOUDFRONT_DOMAIN` | CDN delante del bucket para la vitrina |
-| `AWS_S3_ENDPOINT` · `INSTAGRAM_API_URL` | Sólo para probar en local contra servidores falsos. En producción, sin definir |
+| `AWS_S3_ENDPOINT` | Sólo para probar en local contra un S3 falso. En producción, sin definir |
 | `AUTH_PADRES` | `enlace` (default, correcto) o `directo` (sólo demo) |
 | `DEMO_ABIERTA` | `si` abre las herramientas de demo **en producción** |
 
@@ -419,21 +419,15 @@ las respuestas y qué hacer con cada una, está en [docs/api.md](docs/api.md).
 ## Instagram en los mails
 
 El mail de plan terminado (y los que se elijan: pago acreditado, pedido de
-valoración) termina con una sección para seguir a Halley en Instagram: los
-últimos posts de la cuenta y un botón. Se maneja en **Bandeja > Textos de los
-mails**, abajo de todo.
+valoración) termina con una sección para seguir a Halley en Instagram: hasta
+tres fotos y un botón al perfil. Se maneja en **Bandeja > Textos de los mails**,
+abajo de todo.
 
-- **Sin conectar** sale igual, sólo con el botón. El link es el de Instagram en
-  Ajustes.
-- **Para que salgan los posts** hace falta una app de Meta (tipo Empresa, con
-  Instagram) y la cuenta de Halley profesional. En la app, en la configuración
-  de la API con inicio de sesión de Instagram, **Generar token** da un token de
-  60 días que se pega en el panel. Desde ahí se renueva solo cada semana,
-  mientras salgan mails o se actualice desde el panel.
-- **Las fotos se copian a S3** (`instagram/<id>.jpg`) porque las de Instagram
-  vencen en horas. No se borran nunca: las usan los mails que ya salieron.
-- Los posts se actualizan solos cuando lo guardado tiene más de 12 horas, por
-  detrás y sin demorar el mail. Desde el panel se ocultan los que no van.
+- Las fotos las sube el admin (JPG o PNG, hasta 3 MB) y van a S3 por el mismo
+  camino que el sonido propio. Quitar una la saca de los mails nuevos; el
+  archivo queda, porque lo usan los mails que ya salieron.
+- El botón lleva al link de Instagram de Ajustes. Sin fotos, la sección sale
+  igual con el botón.
 
 ---
 

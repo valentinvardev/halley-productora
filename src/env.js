@@ -139,11 +139,6 @@ export const env = createEnv({
     CLOUDFRONT_DOMAIN: z.string().optional(),
     /** Reservado para invalidar la caché del CDN; hoy no se usa. */
     CLOUDFRONT_DISTRIBUTION_ID: z.string().optional(),
-    /**
-     * La API de Instagram, de donde salen los posts de la sección de los mails.
-     * Se cambia sólo para probar contra un servidor falso.
-     */
-    INSTAGRAM_API_URL: z.string().url().default("https://graph.instagram.com"),
   },
 
   /**
@@ -190,7 +185,6 @@ export const env = createEnv({
     AWS_S3_ENDPOINT: process.env.AWS_S3_ENDPOINT,
     CLOUDFRONT_DOMAIN: process.env.CLOUDFRONT_DOMAIN,
     CLOUDFRONT_DISTRIBUTION_ID: process.env.CLOUDFRONT_DISTRIBUTION_ID,
-    INSTAGRAM_API_URL: process.env.INSTAGRAM_API_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   },
   /**

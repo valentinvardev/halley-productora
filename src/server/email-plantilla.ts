@@ -196,19 +196,19 @@ const LADO = 170;
  * vertical. Donde tampoco anda el recorte (Outlook de escritorio) la foto sale
  * entera, más alta, pero sin deformarse.
  *
- * Sin posts (Instagram sin conectar, o todos ocultos) quedan el rótulo, la
- * línea y el botón, que es lo que importa: que la sigan.
+ * Cada foto lleva al perfil, igual que el botón. Sin fotos quedan el rótulo,
+ * la línea y el botón, que es lo que importa: que la sigan.
  */
 function seccionInstagramHtml(s: SeccionInstagram) {
   const filas: string[] = [];
-  for (let i = 0; i < s.posts.length; i += 3) {
-    const celdas = s.posts
+  for (let i = 0; i < s.fotos.length; i += 3) {
+    const celdas = s.fotos
       .slice(i, i + 3)
       .map(
         (p, j) => `<td width="${LADO}" valign="top" style="padding:0 ${j < 2 ? 8 : 0}px 8px 0;">
-            <a href="${esc(p.enlace)}" target="_blank" style="text-decoration:none;">
+            <a href="${esc(s.perfil)}" target="_blank" style="text-decoration:none;">
               <div style="width:${LADO}px;height:${LADO}px;overflow:hidden;background:${PAPEL};">
-                <img src="${esc(p.imagen)}" width="${LADO}" alt="Post de Halley en Instagram" style="display:block;width:${LADO}px;height:auto;border:0;">
+                <img src="${esc(p.imagen)}" width="${LADO}" alt="Foto de Halley en Instagram" style="display:block;width:${LADO}px;height:auto;border:0;">
               </div>
             </a>
           </td>`,

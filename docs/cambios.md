@@ -3152,3 +3152,40 @@ generar el token y pegarlo en el bloque nuevo. Sin eso la sección sale igual,
 con el botón.
 
 **Rollback:** fila AN de la tabla.
+
+### AN, ajustado. Las fotos se suben a mano
+
+**Por qué.** Valentin lo pidió así: traer los posts con la API de Meta pide
+crear una app en Meta, una cuenta profesional y un token que vence, y es mucho
+trabajo para algo que se resuelve subiendo un par de fotos. AN no llegó a
+producción, así que nadie llegó a conectar nada.
+
+**Qué cambió.** El bloque de Textos de los mails queda en tres partes: en qué
+mails sale (igual que antes), las fotos (hasta tres, se suben y se quitan) y el
+botón, que sigue llevando al Instagram de Ajustes. Cada foto del mail lleva al
+perfil, como el botón. Se fueron el token, la conexión, la renovación, la
+actualización por detrás, ocultar posts y elegir cantidad.
+
+**Las fotos.** JPG o PNG de hasta 3 MB, porque son los formatos que muestra
+cualquier cliente de correo (una foto de iPhone en HEIC sale rota en Outlook).
+Suben directo a S3 con una URL firmada, el mismo camino que el sonido propio
+de Ajustes, así que la CSP y el CORS del bucket ya estaban. Antes de anotar una
+foto se mira que el archivo esté en S3: una subida cortada no deja un cuadro
+roto en los mails. Quitar una foto no la borra, porque la usan los mails que
+ya salieron.
+
+**Cómo está hecho.** `src/server/instagram.ts` quedó en las fotos y los
+mails elegidos, en la tabla de ajustes. La ruta `/api/instagram/[id]` ahora
+acepta UUID y sigue sin consultar la base. Se fueron `INSTAGRAM_API_URL` y
+`subirObjeto`; `AWS_S3_ENDPOINT` queda para probar contra un S3 falso.
+
+**Verificado** contra un build de producción local con la base de pruebas y
+falsos de Resend y de S3, en 32 comprobaciones: la sección sin fotos, subir,
+una foto firmada pero no subida, un WebP, el tope de tres, la ruta contra ids
+raros, el orden y los links en el mail, quitar (y que la quitada siga
+sirviendo), en qué mails sale, la muestra desde la bandeja, y en el navegador
+subir de verdad con el selector de archivos y quitar, en escritorio y celular.
+
+**Hay que hacer una cosa.** Subir dos o tres fotos en el bloque nuevo.
+
+**Rollback:** fila "AN, ajustado" de la tabla.
