@@ -322,6 +322,9 @@ git revert --no-commit 82a66e5   # lo mismo, sin commitear, para revisarlo antes
 | AM | `01354b6` | Se va la API para bots y su bloque en Ajustes; el bot recibe 404 y deja de dar altas. Los alumnos que ya dio de alta quedan, y las claves guardadas en la tabla de ajustes quedan sin uso |
 | AN | `321b834` | Se va la sección de Instagram de los mails y su bloque en Textos de los mails. El token y los posts quedan guardados en la tabla de ajustes sin uso, y las fotos en S3 (`instagram/`); se pueden borrar a mano |
 | AN, ajustado | `6ca2f0c` | Vuelve la conexión con la API de Meta en lugar de las fotos subidas a mano. Las fotos subidas quedan en S3 y en la tabla de ajustes sin uso |
+| AO | `f4d706f` | Se van el modal de por qué no llegó, el buscador de la Bandeja y el link desde la ficha del alumno. No toca datos |
+| AP | `dbcda1d` | Las fotos de Instagram vuelven a ser sólo subidas, sin las de la vitrina ni las de fábrica, y el link de fábrica vuelve a halley.audiovisual (que es otra cuenta). Las elegidas de la vitrina quedan guardadas sin uso |
+| AM, ajustado | `d6507d8` | La guía de la API vuelve a la versión anterior y los mensajes del alta vuelven a decir "quedó dado de alta" y "ya estaba cargado" |
 | A | `acca85c` | Vuelve la portada grande a las páginas de servicio |
 | B | `06102e3` | Las tarjetas vuelven a ser clickeables sólo en el botón |
 | C | `6e2b8f3` | Los avisos vuelven a la variable de entorno |
