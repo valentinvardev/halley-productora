@@ -3303,3 +3303,69 @@ género del alumno ("quedó dado de alta", "ya estaba cargado") pasan a neutro.
 Ningún campo cambió de nombre ni de forma.
 
 **Rollback:** fila "AM, ajustado" de la tabla.
+
+### AQ. Escribirle a un colegio desde la Bandeja
+
+**Qué pidió Valentin.** Mandar mensajes propios a los grupos, con la
+plantilla de siempre y el texto que escriba el admin, viendo cómo queda
+mientras lo escribe, y eligiendo a quién: un botón por colegio y, adentro,
+los cursos de ese colegio.
+
+**Qué hay.** En la Bandeja, un bloque **Escribirle a un colegio** con un botón
+por colegio, que dice cuántos cursos y alumnos tiene. Cada botón abre un modal
+con tres partes:
+
+- **Enviar a.** Los cursos de ese colegio, todos tildados de entrada. Si un
+  curso tiene carpetas, se eligen cuáles, más "Sin carpeta" para los alumnos
+  que no están en ninguna.
+- **El mensaje.** Asunto, título (si va vacío, el asunto), el texto (una línea
+  en blanco separa párrafos; un salto simple se respeta) y, si se quiere, el
+  botón «Ver mi plan de pagos» con el link de cada familia. `{alumno}` y
+  `{curso}` se cambian por los de cada familia.
+- **La vista previa.** El mail tal cual llega, armado en el navegador con la
+  misma función que lo manda, y actualizado con cada tecla. Usa una familia
+  real del alcance para las variables. En el celular el mail se achica
+  entero, como hacen los clientes de correo.
+
+Abajo dice a cuántas familias y direcciones les llega, quiénes quedan afuera
+y por qué (sin email, dirección rebotada o mal escrita, marcaron spam) y, con
+el ritmo de hoy, cuándo sale el último. Enviar pide un segundo clic con la
+cantidad de direcciones.
+
+**Qué es un colegio acá.** El colegio cargado en Grupos o, para los cursos que
+no están en ninguno, el nombre de colegio que figura en el curso. Así cada
+colegio tiene su botón aunque nadie lo haya agrupado. Sólo cursos de
+egresados: un particular es una familia sola.
+
+**Cómo sale.** Con el ritmo de los envíos en masa, nunca de golpe, y de a
+tandas de 25 con el avance a la vista. A quien marcó un correo como spam no le
+llega. Dos hermanos con la misma casilla reciben uno solo, salvo que el
+mensaje los nombre con `{alumno}`. Cada dirección se vuelve a controlar al
+mandar: tiene que seguir siendo de esa familia.
+
+**De paso.** "Probar plantillas" ofrecía todos los tipos de mail, pero sólo
+siete tienen muestra: elegir el pedido de valoración o el pago incompleto
+daba error al mandar. Ahora ofrece sólo esos siete, con la misma lista que usa
+el servidor.
+
+**Cómo está hecho.** El tipo nuevo de notificación es `MENSAJE`, con los
+masivos. El mail lo arma `armarMensaje` en `src/lib/mensaje.ts`, que usan el
+servidor y la vista previa. El alcance y las tandas están en
+`src/server/mensajes.ts`, con el router `mensaje`; la pantalla es
+`mensaje-colegio.tsx`. La lista de muestras pasa a `src/app/_datos/correo.ts`.
+
+**Verificado** contra un build de producción local con la base de pruebas y
+el Resend falso, en 34 comprobaciones: la lista de colegios (cursos, carpetas,
+cursos sin colegio, particulares afuera), el alcance por curso y por carpeta,
+los descartes, el envío con el ritmo, las variables, el salto de línea, el
+botón, los hermanos con y sin `{alumno}`, una dirección ajena y un asunto
+vacío; y en el navegador el botón por colegio, la vista previa que cambia al
+escribir, sacar un curso, la confirmación, el aviso de que quedó en cola y el
+desplegable de Probar plantillas, en escritorio y celular.
+
+**Hay que hacer una cosa antes del deploy.** `npx prisma db push` contra
+producción: agrega el valor `MENSAJE` a los tipos de notificación. Sin eso,
+mandar un mensaje falla; lo demás sigue andando.
+
+**Rollback:** fila AQ de la tabla. Revertir no saca el valor `MENSAJE` de la
+base, que queda sin uso.

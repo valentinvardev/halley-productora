@@ -49,6 +49,21 @@ export function frenadoPorHalley(error: string) {
   return error.startsWith(FRENADO);
 }
 
+/**
+ * Los mails que tienen muestra para "Probar plantillas". No son todos: el
+ * pedido de valoración, el pago incompleto y el mensaje del admin no tienen,
+ * y ofrecerlos daba un error al mandar.
+ */
+export const TIPOS_MUESTRA = [
+  { valor: "INVITACION", etiqueta: "Invitación" },
+  { valor: "ACCESO", etiqueta: "Link de acceso" },
+  { valor: "CONFIRMACION_PADRE", etiqueta: "Confirmación de pago" },
+  { valor: "PLAN_TERMINADO", etiqueta: "Plan terminado" },
+  { valor: "RECORDATORIO", etiqueta: "Recordatorio" },
+  { valor: "AVISO_ADMIN", etiqueta: "Aviso a Halley" },
+  { valor: "PRESUPUESTO", etiqueta: "Copia de presupuesto" },
+] as const;
+
 /** Cómo se llama cada tipo de mail en el panel. */
 export const ROTULO_NOTIFICACION = {
   INVITACION: "Invitación",
@@ -60,6 +75,7 @@ export const ROTULO_NOTIFICACION = {
   PLAN_TERMINADO: "Plan terminado",
   PRESUPUESTO: "Presupuesto",
   VALORACION: "Pedido de valoración",
+  MENSAJE: "Mensaje",
 } as const;
 
 /** El último estado de un mail según Resend, dicho para el panel. */

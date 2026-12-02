@@ -130,6 +130,7 @@ export const TIPOS_MASIVOS: TipoNotificacion[] = [
   "INVITACION",
   "RECORDATORIO",
   "VALORACION",
+  "MENSAJE",
 ];
 
 /**

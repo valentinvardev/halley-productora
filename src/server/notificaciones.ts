@@ -3,6 +3,7 @@ import { FRENADO } from "~/app/_datos/correo";
 import { env } from "~/env";
 import { contacto } from "./ajustes";
 import { fecha, pesos } from "~/lib/format";
+import { armarMensaje, type ContenidoMensaje } from "~/lib/mensaje";
 import { linkAlumno, linkRegistroAlumno } from "./dominio";
 import { db } from "./db";
 import { clienteResend, emailHabilitado, enviarEmail } from "./email";
@@ -226,6 +227,36 @@ export async function notificarValoracion({
       nota: t.nota ? con(t.nota) : undefined,
       instagram: ig,
     }),
+  );
+}
+
+/**
+ * Un mensaje que escribió el admin para los cursos de un colegio.
+ *
+ * Sale siempre con el ritmo de los envíos en masa: es el mismo tipo de correo
+ * que una invitación a un colegio entero, y le pasan las mismas cosas si sale
+ * de golpe. A quien marcó un correo como spam no le llega.
+ */
+export async function notificarMensaje(
+  { alumno, grupo, email }: { alumno: Alumno; grupo: Grupo; email: string },
+  contenido: ContenidoMensaje,
+) {
+  const m = armarMensaje(
+    contenido,
+    { alumno: alumno.nombre, curso: grupo.nombre },
+    linkAlumno(alumno.token),
+  );
+  return entregar(
+    {
+      tipo: "MENSAJE",
+      destinatario: email,
+      asunto: m.asunto,
+      cuerpo: m.texto,
+      alumnoId: alumno.id,
+      grupoId: grupo.id,
+    },
+    m.html,
+    { enMasa: true },
   );
 }
 

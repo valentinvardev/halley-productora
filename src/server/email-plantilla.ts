@@ -55,12 +55,14 @@ export function plantillaEmail(opts: {
 }): string {
   const cabecera = `${env.NEXT_PUBLIC_APP_URL}/marca/email-cabecera.png`;
 
+  // Un salto de línea adentro de un párrafo se respeta: un mensaje escrito a
+  // mano los usa (una lista de fechas, una firma), y el HTML los aplasta.
   const parrafosHtml = opts.parrafos
     .map(
       (p) =>
         `<p style="margin:0 0 16px;font-family:${SANS};font-size:15px;line-height:1.6;color:${TINTA};">${esc(
           p,
-        )}</p>`,
+        ).replace(/\n/g, "<br>")}</p>`,
     )
     .join("");
 

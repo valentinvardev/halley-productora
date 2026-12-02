@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import {
   PLANES_RESEND,
   ROTULO_NOTIFICACION,
+  TIPOS_MUESTRA,
   frenadoPorHalley,
 } from "~/app/_datos/correo";
 import { Ayuda } from "~/app/_components/ayuda";
@@ -27,6 +28,7 @@ import { fechaHora } from "~/lib/format";
 import { Desplegable } from "~/app/_components/desplegable";
 import { api } from "~/trpc/react";
 import { EsqueletoBandeja } from "./esqueletos";
+import { MensajesAColegios } from "./mensaje-colegio";
 import { PorQueNoLlego } from "./por-que-no-llego";
 
 const ROTULO = ROTULO_NOTIFICACION;
@@ -90,6 +92,8 @@ export function Bandeja() {
       <UsoDeResend />
 
       <Cola />
+
+      <MensajesAColegios />
 
       <ProbarPlantillas />
 
@@ -490,7 +494,7 @@ function ProbarPlantillas() {
               label="Plantilla"
               valor={tipo}
               alCambiar={(v) => setTipo(v as keyof typeof ROTULO)}
-              opciones={Object.entries(ROTULO).map(([valor, etiqueta]) => ({
+              opciones={TIPOS_MUESTRA.map(({ valor, etiqueta }) => ({
                 valor,
                 etiqueta,
               }))}

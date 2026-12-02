@@ -13,15 +13,10 @@ import type { CorreoInstagram, SeccionInstagram } from "./instagram";
  * valores inventados y links que apuntan a la home.
  */
 
-export const TIPOS_MUESTRA = [
-  { valor: "INVITACION", etiqueta: "Invitación" },
-  { valor: "ACCESO", etiqueta: "Link de acceso" },
-  { valor: "CONFIRMACION_PADRE", etiqueta: "Confirmación de pago" },
-  { valor: "PLAN_TERMINADO", etiqueta: "Plan terminado" },
-  { valor: "RECORDATORIO", etiqueta: "Recordatorio" },
-  { valor: "AVISO_ADMIN", etiqueta: "Aviso a Halley" },
-  { valor: "PRESUPUESTO", etiqueta: "Copia de presupuesto" },
-] as const;
+// La lista vive con los datos compartidos: la pantalla la necesita para no
+// ofrecer una muestra que no existe.
+import { TIPOS_MUESTRA } from "~/app/_datos/correo";
+export { TIPOS_MUESTRA };
 
 export type TipoMuestra = (typeof TIPOS_MUESTRA)[number]["valor"];
 

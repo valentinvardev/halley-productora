@@ -122,7 +122,7 @@ servidor, y la descarga en iPhone abre el menú de guardar en la galería.
 | `/admin/textos` | clave del panel | Textos de la landing y de los servicios |
 | `/admin/valoraciones` | clave del panel | Moderar valoraciones |
 | `/admin/cuentas` | clave del panel | Cuentas de pago |
-| `/admin/notificaciones` | clave del panel | Bandeja de emails: buscador, la cola de los envíos en masa y, en cada mail, si llegó y por qué no |
+| `/admin/notificaciones` | clave del panel | Bandeja de emails: mensajes propios a los cursos de un colegio, buscador, la cola de los envíos en masa y, en cada mail, si llegó y por qué no |
 | `/admin/notificaciones/correo` | clave del panel | Dominios y entrega: salud del correo, dominios de Resend, remitentes, ritmo |
 | `/admin/notificaciones/textos` | clave del panel | Textos de los mails y la sección de Instagram |
 | `/admin/ajustes` | clave del panel | WhatsApp, Instagram, contacto, email de avisos, sonido al cobrar, clave de la API para bots |

@@ -995,6 +995,9 @@ enum TipoNotificacion {
   /// y en lugar del comprobante de ese pago, no además: dos mails al mismo
   /// tiempo sobre la misma plata son uno de más.
   PLAN_TERMINADO
+  /// Un mensaje que escribe el admin desde la Bandeja para los cursos de un
+  /// colegio. Sale con el ritmo de los envíos en masa.
+  MENSAJE
 }
 
 /**

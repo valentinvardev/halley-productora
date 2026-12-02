@@ -4,6 +4,7 @@ import { accesoSinEnlaceRouter } from "~/server/api/routers/acceso-sin-enlace";
 import { ajusteRouter } from "~/server/api/routers/ajuste";
 import { apiExternaRouter } from "~/server/api/routers/api-externa";
 import { instagramRouter } from "~/server/api/routers/instagram";
+import { mensajeRouter } from "~/server/api/routers/mensaje";
 import { alumnoRouter } from "~/server/api/routers/alumno";
 import { colegioRouter } from "~/server/api/routers/colegio";
 import { envioRouter } from "~/server/api/routers/envio";
@@ -46,6 +47,7 @@ export const appRouter = createTRPCRouter({
   ajuste: ajusteRouter,
   apiExterna: apiExternaRouter,
   instagram: instagramRouter,
+  mensaje: mensajeRouter,
   transaccion: transaccionRouter,
   aviso: avisoRouter,
   cuentaPago: cuentaPagoRouter,
