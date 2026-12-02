@@ -3370,3 +3370,42 @@ mandar un mensaje falla; lo demás sigue andando.
 
 **Rollback:** fila AQ de la tabla. Revertir no saca el valor `MENSAJE` de la
 base, que queda sin uso.
+
+### AR. Un banner o un flyer en el mensaje a un colegio
+
+**Qué pidió Valentin.** Que el mensaje pueda llevar una imagen: como banner,
+como flyer dentro de la plantilla o como flyer solo.
+
+**Qué hay.** En el modal, antes del título, **Imagen (opcional)**: se sube un
+JPG, PNG o GIF de hasta 5 MB y se elige dónde va.
+
+- **Arriba, como banner.** A lo ancho, entre la cabecera de Halley y el título.
+- **En la plantilla, debajo del texto.** El flyer en el cuerpo, antes del
+  botón.
+- **Sola, como flyer.** El mail es la imagen y el pie de Halley, sin cabecera,
+  título ni saludo. El texto pasa a opcional y sólo va en la versión en texto.
+
+En las tres se puede poner un link al tocar la imagen. La vista previa cambia
+con cada opción.
+
+**El flyer solo avisa.** Un mail que es sólo una imagen es el que más va a
+parar a spam o a Promociones, porque los filtros no pueden leerlo. La pantalla
+lo dice en rojo y sugiere la opción con texto. Igual lleva el pie de Halley y
+una versión en texto con el asunto y el link de la imagen, que es lo poco que
+ayuda.
+
+**Cómo está hecho.** La imagen sube directo a S3 con una URL firmada (`mails/
+<id>`) y se confirma que llegó antes de usarla; la sirve
+`/api/mail/imagen/[id]`, que sólo acepta UUID y no consulta la base. Al mandar,
+cada tanda vuelve a mirar que la imagen exista: si no, no sale ningún mail con
+un cuadro roto. La plantilla suma `banner` y `flyer`, y `flyerEmail` arma el
+flyer solo con el mismo pie, que pasó a una función.
+
+**Verificado** contra un build de producción local con la base de pruebas y
+los falsos de Resend y S3, en 25 comprobaciones: subir y confirmar, un WebP,
+la ruta contra ids raros, cada posición en el mail que sale (dónde cae, el
+ancho, el link), la versión en texto, el flyer solo sin mensaje, un mensaje
+vacío en la plantilla, un link sin http, una imagen que no está subida, y en el
+navegador subir desde el modal y la vista previa de las tres formas.
+
+**Rollback:** fila AR de la tabla. Las imágenes subidas quedan en S3.

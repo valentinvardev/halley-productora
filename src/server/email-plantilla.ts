@@ -42,6 +42,16 @@ export type Destacado = {
   alerta?: boolean;
 };
 
+/** Una imagen del mail: un banner, un flyer. `href`, si al tocarla lleva a algún lado. */
+export type ImagenMail = { src: string; alt: string; href?: string };
+
+function imagenHtml(img: ImagenMail, ancho: number) {
+  const tag = `<img src="${esc(img.src)}" width="${ancho}" alt="${esc(img.alt)}" style="display:block;width:100%;max-width:${ancho}px;height:auto;border:0;">`;
+  return img.href
+    ? `<a href="${esc(img.href)}" target="_blank" style="text-decoration:none;">${tag}</a>`
+    : tag;
+}
+
 export function plantillaEmail(opts: {
   preheader: string;
   titulo: string;
@@ -52,6 +62,10 @@ export function plantillaEmail(opts: {
   nota?: string;
   /** La sección para seguir a Halley, antes del pie. Ver `instagram.ts`. */
   instagram?: SeccionInstagram | null;
+  /** Una imagen a lo ancho, entre la cabecera y el título. */
+  banner?: ImagenMail;
+  /** Una imagen en el cuerpo, debajo del texto y antes del botón. */
+  flyer?: ImagenMail;
 }): string {
   const cabecera = `${env.NEXT_PUBLIC_APP_URL}/marca/email-cabecera.png`;
 
@@ -155,7 +169,14 @@ export function plantillaEmail(opts: {
         <tr><td align="center" bgcolor="${TINTA}" style="background:${TINTA};font-size:0;line-height:0;">
           <img src="${cabecera}" width="600" alt="Halley Audiovisual" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
         </td></tr>
-
+${
+  opts.banner
+    ? `
+        <!-- banner -->
+        <tr><td style="font-size:0;line-height:0;">${imagenHtml(opts.banner, 600)}</td></tr>
+`
+    : ""
+}
         <!-- cuerpo -->
         <tr><td style="padding:34px 36px 30px;">
           <h1 style="margin:0 0 20px;font-family:${SANS};font-size:22px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${TINTA};">${esc(
@@ -163,11 +184,28 @@ export function plantillaEmail(opts: {
           )}</h1>
           ${saludoHtml}
           ${parrafosHtml}
+          ${opts.flyer ? `<div style="margin:8px 0 24px;">${imagenHtml(opts.flyer, 528)}</div>` : ""}
           ${destacadoHtml}
           ${botonHtml}
           ${notaHtml}
         </td></tr>
 ${instagramHtml}
+${filaPie()}
+      </table>
+
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+/**
+ * El pie de todos los mails. Va en una función porque lo usan la plantilla y
+ * el flyer solo: un mail sin pie no dice de quién es, y eso los filtros lo
+ * leen mal.
+ */
+function filaPie() {
+  return `
         <!-- footer -->
         <tr><td style="padding:20px 36px 26px;border-top:1px solid ${TINTA};background:${PAPEL};">
           <!-- Acá decía "respondé este correo y te contestamos". Se fue porque
@@ -178,9 +216,41 @@ ${instagramHtml}
           <div style="font-family:${SANS};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${GRIS};">Halley Audiovisual · Córdoba, Argentina</div>
           <div style="margin-top:6px;font-family:${SANS};font-size:11.5px;line-height:1.5;color:${GRIS};">Dron, fotografía y video. Los momentos son fugaces: Halley los hace eternos.</div>
         </td></tr>
+`;
+}
 
+/**
+ * Un mail que es sólo una imagen: el flyer, sin cabecera ni texto.
+ *
+ * Lleva igual el pie de Halley y el título del documento: un mail que es una
+ * imagen sola es justo lo que más desconfían los filtros, y lo poco de texto
+ * que tenga ayuda. La versión en texto plano viaja aparte.
+ */
+export function flyerEmail(opts: {
+  preheader: string;
+  titulo: string;
+  imagen: ImagenMail;
+}): string {
+  return `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <style>:root{color-scheme:light;supported-color-schemes:light;}</style>
+  <title>${esc(opts.titulo)}</title>
+</head>
+<body style="margin:0;padding:0;background:${CREMA};">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(
+    opts.preheader,
+  )}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CREMA};">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;border:1px solid ${TINTA};background:#ffffff;">
+        <tr><td style="font-size:0;line-height:0;">${imagenHtml(opts.imagen, 600)}</td></tr>
+${filaPie()}
       </table>
-
     </td></tr>
   </table>
 </body>

@@ -132,6 +132,7 @@ servidor, y la descarga en iPhone abre el menú de guardar en la galería.
 | `/api/v1/cursos` | clave de la API | Los cursos en los que un bot puede dar de alta |
 | `/api/v1/alumnos` | clave de la API | Alta de un alumno con su invitación, sin duplicar ([docs/api.md](docs/api.md)) |
 | `/api/instagram/[id]` | público | Sirve una foto de la sección de Instagram de los mails |
+| `/api/mail/imagen/[id]` | público | Sirve el banner o el flyer de un mensaje a un colegio |
 | `/api/oauth/mercadopago` | Mercado Pago | Vuelta de la vinculación |
 | `/api/galeria/[fotoId]` | con permiso | Sirve una foto privada, firmada |
 | `/api/contenido/[id]` | público | Sirve una pieza de la vitrina (o la miniatura de YouTube) |

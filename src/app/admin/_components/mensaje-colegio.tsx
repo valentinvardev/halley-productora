@@ -13,10 +13,14 @@ import {
 } from "~/app/_components/ui";
 import { fechaHora } from "~/lib/format";
 import {
+  POSICIONES_IMAGEN,
   VARIABLES_MENSAJE,
   armarMensaje,
+  esFlyerSolo,
+  urlImagenMensaje,
   usaAlumno,
   type ContenidoMensaje,
+  type PosicionImagen,
 } from "~/lib/mensaje";
 import { api, type RouterOutputs } from "~/trpc/react";
 
@@ -24,6 +28,17 @@ type Colegio = RouterOutputs["mensaje"]["colegios"][number];
 
 /** Las mismas que el envío en masa: el avance se ve tanda por tanda. */
 const TANDA = 25;
+
+const VACIO: ContenidoMensaje = {
+  asunto: "",
+  titulo: "",
+  mensaje: "",
+  boton: false,
+  imagen: null,
+};
+
+/** Un flyer pesa: más que esto ya tarda en cargar en un celular con datos. */
+const MAX_MB_IMAGEN = 5;
 
 /**
  * Escribirle a un colegio desde la Bandeja.
@@ -100,12 +115,9 @@ function RedactarMensaje({
 }) {
   const utils = api.useUtils();
   const [eleccion, setEleccion] = useState<Eleccion>({});
-  const [contenido, setContenido] = useState<ContenidoMensaje>({
-    asunto: "",
-    titulo: "",
-    mensaje: "",
-    boton: false,
-  });
+  const [contenido, setContenido] = useState<ContenidoMensaje>(VACIO);
+  const [subiendo, setSubiendo] = useState(false);
+  const [errorImagen, setErrorImagen] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [avance, setAvance] = useState<{
     hechos: number;
@@ -121,7 +133,8 @@ function RedactarMensaje({
   if (colegio && colegio.clave !== deQuien) {
     setDeQuien(colegio.clave);
     setEleccion(Object.fromEntries(colegio.cursos.map((c) => [c.id, null])));
-    setContenido({ asunto: "", titulo: "", mensaje: "", boton: false });
+    setContenido(VACIO);
+    setErrorImagen(null);
     setConfirmando(false);
     setAvance(null);
   }
@@ -164,7 +177,9 @@ function RedactarMensaje({
         {
           ...diferido,
           asunto: diferido.asunto || "El asunto del mail",
-          mensaje: diferido.mensaje || "Acá va lo que escribas.",
+          mensaje:
+            diferido.mensaje ||
+            (esFlyerSolo(diferido) ? "" : "Acá va lo que escribas."),
         },
         muestra,
         "#",
@@ -173,8 +188,51 @@ function RedactarMensaje({
   );
 
   const tanda = api.mensaje.tanda.useMutation();
+  const firmarImagen = api.mensaje.urlDeSubidaImagen.useMutation();
+  const confirmarImagen = api.mensaje.confirmarImagen.useMutation();
   const mandando = avance !== null && avance.hechos < avance.total;
-  const listo = contenido.asunto.trim() && contenido.mensaje.trim();
+  const flyerSolo = esFlyerSolo(contenido);
+  const listo =
+    !!contenido.asunto.trim() && (flyerSolo || !!contenido.mensaje.trim());
+
+  /** Subir la imagen: firmar, PUT directo a S3 y confirmar que llegó. */
+  async function subirImagen(archivo: File) {
+    setErrorImagen(null);
+    const tipo = archivo.type;
+    if (tipo !== "image/jpeg" && tipo !== "image/png" && tipo !== "image/gif") {
+      setErrorImagen("Subí un JPG, PNG o GIF. Otros formatos no se ven en todos los mails.");
+      return;
+    }
+    if (archivo.size > MAX_MB_IMAGEN * 1024 * 1024) {
+      setErrorImagen(`Tiene que pesar menos de ${MAX_MB_IMAGEN} MB.`);
+      return;
+    }
+    setSubiendo(true);
+    try {
+      const { url, id } = await firmarImagen.mutateAsync({ contentType: tipo });
+      const r = await fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": tipo },
+        body: archivo,
+      });
+      if (!r.ok) throw new Error(`S3 respondió ${r.status}`);
+      await confirmarImagen.mutateAsync({ id });
+      setConfirmando(false);
+      setContenido((c) => ({
+        ...c,
+        imagen: { id, posicion: c.imagen?.posicion ?? "banner", enlace: c.imagen?.enlace ?? "" },
+      }));
+    } catch (e) {
+      setErrorImagen(e instanceof Error ? e.message : "No se pudo subir la imagen.");
+    } finally {
+      setSubiendo(false);
+    }
+  }
+
+  const cambiarImagen = (cambios: Partial<{ posicion: PosicionImagen; enlace: string }>) => {
+    setConfirmando(false);
+    setContenido((c) => (c.imagen ? { ...c, imagen: { ...c.imagen, ...cambios } } : c));
+  };
 
   async function mandar() {
     const estado = { hechos: 0, total: pares.length, enviados: 0, fallados: [] as { alumno: string; motivo: string }[] };
@@ -324,24 +382,115 @@ function RedactarMensaje({
                 onChange={(e) => cambiar("asunto", e.target.value)}
                 placeholder="Fecha de la entrega de fotos"
               />
-              <Campo
-                label="Título (opcional)"
-                value={contenido.titulo}
-                maxLength={150}
-                disabled={mandando}
-                onChange={(e) => cambiar("titulo", e.target.value)}
-                placeholder="Si lo dejás vacío, va el asunto"
-              />
+              {/* La imagen: un banner arriba, un flyer en la plantilla, o el
+                  flyer solo. Va antes del texto porque decide si hace falta. */}
+              <div>
+                <Etiqueta>Imagen (opcional)</Etiqueta>
+                {contenido.imagen ? (
+                  <div className="mt-2 grid gap-3 sm:grid-cols-[140px_1fr]">
+                    <div>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={urlImagenMensaje(contenido.imagen.id)}
+                        alt="La imagen del mensaje"
+                        className="w-full border border-gray-20"
+                      />
+                      <BotonTexto
+                        className="mt-1.5 text-[11px] text-gray-45"
+                        disabled={mandando}
+                        onClick={() => {
+                          setConfirmando(false);
+                          setContenido((c) => ({ ...c, imagen: null }));
+                        }}
+                      >
+                        Quitar
+                      </BotonTexto>
+                    </div>
+                    <div className="grid content-start gap-2">
+                      {POSICIONES_IMAGEN.map((p) => (
+                        <label key={p.valor} className="flex cursor-pointer items-center gap-2.5">
+                          <input
+                            type="radio"
+                            name="posicion-imagen"
+                            checked={contenido.imagen?.posicion === p.valor}
+                            disabled={mandando}
+                            onChange={() => cambiarImagen({ posicion: p.valor })}
+                            className="h-4 w-4 accent-[var(--color-ink)]"
+                          />
+                          <span className="text-[13px]">{p.etiqueta}</span>
+                        </label>
+                      ))}
+                      <Campo
+                        label="Al tocarla lleva a (opcional)"
+                        type="url"
+                        value={contenido.imagen.enlace}
+                        maxLength={500}
+                        disabled={mandando}
+                        onChange={(e) => cambiarImagen({ enlace: e.target.value })}
+                        placeholder="https://instagram.com/halley_audiovisual"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 border border-dashed border-gray-45 px-3 py-2 font-rotulo text-[11px] tracking-[0.06em] text-gray-45 uppercase hover:border-ink hover:text-ink">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif"
+                        className="hidden"
+                        disabled={subiendo || mandando}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void subirImagen(f);
+                          e.target.value = "";
+                        }}
+                      />
+                      {subiendo ? "Subiendo…" : "Subir un banner o un flyer"}
+                    </label>
+                    <p className="nota mt-1.5 text-[11.5px]">
+                      JPG, PNG o GIF de hasta {MAX_MB_IMAGEN} MB. Un banner se ve mejor
+                      a 1200 px de ancho; un flyer, a 1200 de ancho por lo que
+                      haga falta de alto.
+                    </p>
+                  </div>
+                )}
+                {errorImagen && (
+                  <p className="nota mt-1.5 text-[12px] text-marca">{errorImagen}</p>
+                )}
+                {flyerSolo && (
+                  <p className="nota mt-2 border border-marca px-3 py-2 text-[12px] text-marca">
+                    Un mail que es sólo una imagen es el que más va a parar a spam
+                    o a Promociones: los filtros no pueden leerlo. Si podés,
+                    usá «En la plantilla, debajo del texto» y escribí un par de
+                    líneas.
+                  </p>
+                )}
+              </div>
+              {!flyerSolo && (
+                <Campo
+                  label="Título (opcional)"
+                  value={contenido.titulo}
+                  maxLength={150}
+                  disabled={mandando}
+                  onChange={(e) => cambiar("titulo", e.target.value)}
+                  placeholder="Si lo dejás vacío, va el asunto"
+                />
+              )}
               <CampoTexto
-                label="Mensaje"
-                rows={9}
+                label={flyerSolo ? "Texto (opcional)" : "Mensaje"}
+                rows={flyerSolo ? 4 : 9}
                 value={contenido.mensaje}
                 maxLength={5000}
                 disabled={mandando}
                 onChange={(e) => cambiar("mensaje", e.target.value)}
                 placeholder={"Hola familias de {curso}:\n\nLes contamos que…"}
-                hint={`Una línea en blanco separa los párrafos. ${VARIABLES_MENSAJE.map((v) => `{${v.clave}} se cambia por el ${v.ayuda}`).join(" y ")} de cada familia.`}
+                hint={
+                  flyerSolo
+                    ? "Con el flyer solo, el texto no se ve en el mail: va en la versión en texto, la que leen los filtros y algunos celulares."
+                    : `Una línea en blanco separa los párrafos. ${VARIABLES_MENSAJE.map((v) => `{${v.clave}} se cambia por el ${v.ayuda}`).join(" y ")} de cada familia.`
+                }
               />
+              {!flyerSolo && (
               <label className="flex cursor-pointer items-start gap-2.5">
                 <input
                   type="checkbox"
@@ -360,6 +509,7 @@ function RedactarMensaje({
                   </span>
                 </span>
               </label>
+              )}
             </div>
           </div>
 

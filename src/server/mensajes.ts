@@ -1,10 +1,46 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import type { ContenidoMensaje } from "~/lib/mensaje";
 import { destinatarios } from "./alumnos";
 import { db } from "./db";
 import { filtroMasivo } from "./entrega";
 import { notificarMensaje } from "./notificaciones";
+import { objetoExiste, s3Configurado, urlDeSubida } from "./s3";
+
+/* --------------------------------------------------- la imagen del mensaje */
+
+/**
+ * JPG, PNG y GIF: los que muestra cualquier cliente de correo. El GIF animado
+ * se ve animado casi en todos lados; Outlook de escritorio muestra el primer
+ * cuadro.
+ */
+export const TIPOS_IMAGEN_MENSAJE = ["image/jpeg", "image/png", "image/gif"] as const;
+export type TipoImagenMensaje = (typeof TIPOS_IMAGEN_MENSAJE)[number];
+
+/** La key sale del id: la ruta que la sirve no consulta la base. */
+export const keyDeImagenMensaje = (id: string) => `mails/${id}`;
+
+export class ErrorMensaje extends Error {}
+
+/** La URL firmada para que el navegador suba la imagen directo a S3. */
+export async function urlParaSubirImagen(contentType: TipoImagenMensaje) {
+  if (!s3Configurado()) {
+    throw new ErrorMensaje("Falta configurar S3 para poder subir imágenes.");
+  }
+  const id = randomUUID();
+  const { url } = await urlDeSubida(keyDeImagenMensaje(id), contentType);
+  return { url, id };
+}
+
+/** Confirma que la imagen terminó de subirse antes de usarla. */
+export async function confirmarImagen(id: string) {
+  if (!(await objetoExiste(keyDeImagenMensaje(id)))) {
+    throw new ErrorMensaje("La imagen no terminó de subirse. Probá de nuevo.");
+  }
+  return { ok: true };
+}
 
 /**
  * Mensajes que escribe el admin para los cursos de un colegio.
@@ -177,6 +213,12 @@ export async function mandarTanda(
   pares: { alumnoId: string; email: string }[],
   contenido: ContenidoMensaje,
 ) {
+  // Una imagen que no está en S3 dejaría un cuadro roto en cada mail. Se mira
+  // una vez por tanda, antes de mandar ninguno.
+  if (contenido.imagen && !(await objetoExiste(keyDeImagenMensaje(contenido.imagen.id)))) {
+    throw new ErrorMensaje("La imagen del mensaje no está subida. Volvé a subirla.");
+  }
+
   let enviados = 0;
   const fallados: { alumno: string; motivo: string }[] = [];
 
